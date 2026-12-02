@@ -13,12 +13,12 @@ import (
 	"time"
 	"unicode"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/logger"
-	"bitbucket.org/lomoware/lomo-backend/common/mountinfo"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/logger"
+	"github.com/lomorage/lomod/common/mountinfo"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/common/user"
 	"github.com/sirupsen/logrus"
 )
 

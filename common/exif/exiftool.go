@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/cmd"
+	"github.com/lomorage/lomod/common/ext"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )

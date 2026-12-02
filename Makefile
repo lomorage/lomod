@@ -1,6 +1,6 @@
 .PHONY: vendor
 
-VERSION_COMPILE := -ldflags "-X bitbucket.org/lomoware/lomo-backend/common/release.Version=$$(cat LATEST_RELEASE)"
+VERSION_COMPILE := -ldflags "-X github.com/lomorage/lomod/common/release.Version=$$(cat LATEST_RELEASE)"
 
 SHELL=/bin/bash # Use bash syntax
 DEFAULT_LOMOD_BIN_DIR=/opt/lomorage/bin
@@ -15,7 +15,7 @@ SUFFIX_TEST=test
 SUFFIX_META=meta
 DOCKER_FILE=Dockerfile
 MAKE_TEST_ARGS=test-all
-SRC_DIR=/root/src/bitbucket.org/lomoware/lomo-backend
+SRC_DIR=/root/src/github.com/lomorage/lomod
 WINDOWS_MINGW_BIN?=/c/mingw64/bin
 WINDOWS_PKGCONFIG_BIN?=/c/pkgconfig/bin
 WINDOWS_DEPS_DIR?=${PWD}/windows-deps
@@ -328,7 +328,7 @@ dev:
 		-u pi \
 		--name lomod-dev --hostname lomod-dev \
 		--privileged --cap-add=ALL -v /dev:/dev -v /lib/modules:/lib/modules \
-		-v "${PWD}:/go/src/bitbucket.org/lomoware/lomo-backend" \
+		-v "${PWD}:/go/src/github.com/lomorage/lomod" \
 		--net host --add-host lomod-dev:127.0.0.1 --dns-search local \
 		-it "lomorage/dev-run" bash
 

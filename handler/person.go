@@ -4,7 +4,7 @@ import (
 	"github.com/gorilla/mux"
 	"net/http"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
+	"github.com/lomorage/lomod/common"
 )
 
 type Person struct {

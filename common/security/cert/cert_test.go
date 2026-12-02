@@ -7,7 +7,7 @@ import (
 	"strings"
 	. "testing"
 
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
+	"github.com/lomorage/lomod/common/cmd"
 	. "gopkg.in/check.v1"
 )
 

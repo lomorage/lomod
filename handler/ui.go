@@ -17,7 +17,7 @@ import (
 	"github.com/sirupsen/logrus"
 	"golang.org/x/text/language"
 
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
+	"github.com/lomorage/lomod/common/dbx"
 )
 
 func (h *Handler) loadUIHandler(r *mux.Router) {

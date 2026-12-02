@@ -3,7 +3,7 @@ package lomocloud
 import (
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
+	"github.com/lomorage/lomod/common/dbx"
 	"github.com/sirupsen/logrus"
 )
 

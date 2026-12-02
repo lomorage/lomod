@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
-	"bitbucket.org/lomoware/lomo-backend/common/udev"
+	"github.com/lomorage/lomod/common/cmd"
+	"github.com/lomorage/lomod/common/udev"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )

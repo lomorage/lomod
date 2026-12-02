@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/exif"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/exif"
+	"github.com/lomorage/lomod/common/ext"
 	"github.com/leslie-wang/times"
 	"github.com/pkg/errors"
 )

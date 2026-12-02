@@ -7,8 +7,8 @@ import (
 
 	"github.com/pkg/errors"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/user"
 )
 
 // Group is request structure for creategroup request.

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
+	"github.com/lomorage/lomod/common/dbx"
 	_ "github.com/mattn/go-sqlite3"
 )
 

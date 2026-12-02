@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
+	"github.com/lomorage/lomod/common"
 	_ "github.com/mattn/go-sqlite3"
 )
 

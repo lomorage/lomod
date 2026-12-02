@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/types"
 	"github.com/pkg/errors"
 )
 

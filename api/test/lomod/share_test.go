@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/client"
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/group"
-	"bitbucket.org/lomoware/lomo-backend/common/testutil"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/client"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/group"
+	"github.com/lomorage/lomod/common/testutil"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/common/user"
 	"github.com/pkg/errors"
 	. "gopkg.in/check.v1"
 )

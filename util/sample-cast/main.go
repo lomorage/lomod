@@ -4,7 +4,7 @@ import (
 	"context"
 	"log"
 
-	agent "bitbucket.org/lomoware/lomo-backend/common/castagent"
+	agent "github.com/lomorage/lomod/common/castagent"
 	"github.com/sirupsen/logrus"
 )
 

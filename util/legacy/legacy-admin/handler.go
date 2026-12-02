@@ -8,7 +8,7 @@ import (
 	"path"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
+	"github.com/lomorage/lomod/common"
 	"github.com/sirupsen/logrus"
 
 	"github.com/gorilla/mux"

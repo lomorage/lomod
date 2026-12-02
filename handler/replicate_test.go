@@ -1,7 +1,7 @@
 package handler
 
 import (
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common/types"
 	"fmt"
 	"io/ioutil"
 	"net/http"
@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/user"
 	. "gopkg.in/check.v1"
 )
 

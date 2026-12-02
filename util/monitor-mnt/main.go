@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common/mountinfo"
-	"bitbucket.org/lomoware/lomo-backend/common/udev"
+	"github.com/lomorage/lomod/common/mountinfo"
+	"github.com/lomorage/lomod/common/udev"
 )
 
 func main() {

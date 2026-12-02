@@ -7,13 +7,13 @@ import (
 	"os"
 	"path/filepath"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/asset"
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/share"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/asset"
+	"github.com/lomorage/lomod/common/cmd"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/share"
+	"github.com/lomorage/lomod/common/user"
 	"github.com/urfave/cli"
 )
 

@@ -10,7 +10,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
+	"github.com/lomorage/lomod/common"
 	nmap "github.com/lair-framework/go-nmap"
 	"github.com/sirupsen/logrus"
 )

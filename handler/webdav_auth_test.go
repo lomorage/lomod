@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common/security"
+	"github.com/lomorage/lomod/common/security"
 )
 
 func TestIsLoopbackAddr(t *testing.T) {

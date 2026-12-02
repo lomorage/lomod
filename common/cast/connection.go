@@ -14,7 +14,7 @@ import (
 	"github.com/gogo/protobuf/proto"
 	"github.com/pkg/errors"
 
-	pb "bitbucket.org/lomoware/lomo-backend/common/cast/proto"
+	pb "github.com/lomorage/lomod/common/cast/proto"
 )
 
 const (

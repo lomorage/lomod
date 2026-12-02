@@ -6,7 +6,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"bitbucket.org/lomoware/lomo-backend/handler/lomocloud"
+	"github.com/lomorage/lomod/handler/lomocloud"
 	"github.com/sirupsen/logrus"
 )
 

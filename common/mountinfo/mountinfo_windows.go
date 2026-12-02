@@ -4,7 +4,7 @@ import (
 	"syscall"
 	"unsafe"
 
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common/types"
 )
 
 func parseMountTable(_ FilterFunc) ([]*Info, error) {

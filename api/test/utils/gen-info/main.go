@@ -16,12 +16,12 @@ import (
 	"strings"
 	"time"
 
-	atlomod "bitbucket.org/lomoware/lomo-backend/api/test/lomod"
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/asset"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/preview"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	atlomod "github.com/lomorage/lomod/api/test/lomod"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/asset"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/preview"
+	"github.com/lomorage/lomod/common/types"
 	"github.com/leslie-wang/govips/pkg/vips"
 	"github.com/pkg/errors"
 )

@@ -9,8 +9,8 @@ import (
 	"runtime"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/testutil"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/testutil"
 	"github.com/pkg/errors"
 	. "gopkg.in/check.v1"
 )

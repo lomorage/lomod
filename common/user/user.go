@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/security"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/security"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )

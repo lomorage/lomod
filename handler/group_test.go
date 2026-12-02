@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/group"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/group"
+	"github.com/lomorage/lomod/common/user"
 	. "gopkg.in/check.v1"
 )
 

@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/logger"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/logger"
 
 	"github.com/gorilla/mux"
 )

@@ -10,12 +10,12 @@ import (
 
 	"strconv"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/exif"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/logger"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/exif"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/logger"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/common/user"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )

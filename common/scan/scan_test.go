@@ -8,7 +8,7 @@ import (
 	"sort"
 	. "testing"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
+	"github.com/lomorage/lomod/common"
 	"github.com/sirupsen/logrus"
 	. "gopkg.in/check.v1"
 )

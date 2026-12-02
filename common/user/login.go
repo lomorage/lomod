@@ -1,7 +1,7 @@
 package user
 
 import (
-	"bitbucket.org/lomoware/lomo-backend/common/jwt"
+	"github.com/lomorage/lomod/common/jwt"
 	"context"
 	"crypto/rand"
 	"database/sql"
@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/conf"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/conf"
 	"github.com/sirupsen/logrus"
 )
 

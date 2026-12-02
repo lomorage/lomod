@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common/avutil"
+	"github.com/lomorage/lomod/common/avutil"
 	"github.com/leslie-wang/govips/pkg/vips"
 )
 

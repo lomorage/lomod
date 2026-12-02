@@ -5,8 +5,8 @@ import (
 	. "testing"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common/migrator"
-	lsql "bitbucket.org/lomoware/lomo-backend/migrations/sqls/lomocloud"
+	"github.com/lomorage/lomod/common/migrator"
+	lsql "github.com/lomorage/lomod/migrations/sqls/lomocloud"
 
 	. "gopkg.in/check.v1"
 )

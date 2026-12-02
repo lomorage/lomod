@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
+	"github.com/lomorage/lomod/common"
 	"github.com/leslie-wang/filetype"
 	"github.com/leslie-wang/filetype/matchers/isobmff"
 	"github.com/pkg/errors"

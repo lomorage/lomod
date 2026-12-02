@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/ext"
 )
 
 // RawTags is raw exif tag data

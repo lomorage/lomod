@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
+	"github.com/lomorage/lomod/common"
 )
 
 // The IDs are stored in the asset table, so they must never be renumbered: a new format

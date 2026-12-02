@@ -8,8 +8,8 @@ import (
 	. "testing"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/types"
 	. "gopkg.in/check.v1"
 )
 

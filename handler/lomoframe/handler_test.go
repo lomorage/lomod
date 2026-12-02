@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	. "testing"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
-	"bitbucket.org/lomoware/lomo-backend/common/security"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/cmd"
+	"github.com/lomorage/lomod/common/security"
 	. "gopkg.in/check.v1"
 )
 

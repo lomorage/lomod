@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/client"
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/client"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/common/user"
 	. "gopkg.in/check.v1"
 )
 

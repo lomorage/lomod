@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/conf"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/jwt"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/conf"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/jwt"
 	. "gopkg.in/check.v1"
 )
 

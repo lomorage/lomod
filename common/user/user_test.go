@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"sort"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
+	"github.com/lomorage/lomod/common"
 
 	. "testing"
 

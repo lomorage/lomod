@@ -16,12 +16,12 @@ import (
 	"strings"
 	"time"
 
-	testdata "bitbucket.org/lomoware/lomo-backend/cmd/lomod/test"
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/scan"
-	"bitbucket.org/lomoware/lomo-backend/common/testutil"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	testdata "github.com/lomorage/lomod/cmd/lomod/test"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/scan"
+	"github.com/lomorage/lomod/common/testutil"
+	"github.com/lomorage/lomod/common/types"
 	"github.com/leslie-wang/times"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
@@ -30,20 +30,20 @@ import (
 
 func (ts *mainSuite) setupScan(c *C, root string) {
 	// copy files to the scan directory and test Chinese
-	content, err := exec.Command("cp", "-r", "/go/src/bitbucket.org/lomoware/lomo-backend/cmd/lomod/test/img", root+"/图片").CombinedOutput()
+	content, err := exec.Command("cp", "-r", "/go/src/github.com/lomorage/lomod/cmd/lomod/test/img", root+"/图片").CombinedOutput()
 	c.Assert(err, IsNil, Commentf(string(content)))
 
-	content, err = exec.Command("cp", "-r", "/go/src/bitbucket.org/lomoware/lomo-backend/cmd/lomod/test/video", root+"/video").CombinedOutput()
+	content, err = exec.Command("cp", "-r", "/go/src/github.com/lomorage/lomod/cmd/lomod/test/video", root+"/video").CombinedOutput()
 	c.Assert(err, IsNil, Commentf(string(content)))
 
 	// setup timestamp
 	for p, t := range testdata.NoExifFilesTime {
 		dt, err := time.Parse(common.TimeFormatLomod, t)
 		c.Assert(err, IsNil)
-		if strings.Contains(p, "/go/src/bitbucket.org/lomoware/lomo-backend/cmd/lomod/test/img") {
-			p = strings.Replace(p, "/go/src/bitbucket.org/lomoware/lomo-backend/cmd/lomod/test/img", root+"/图片", -1)
-		} else if strings.Contains(p, "/go/src/bitbucket.org/lomoware/lomo-backend/cmd/lomod/test") {
-			p = strings.Replace(p, "/go/src/bitbucket.org/lomoware/lomo-backend/cmd/lomod/test", root, -1)
+		if strings.Contains(p, "/go/src/github.com/lomorage/lomod/cmd/lomod/test/img") {
+			p = strings.Replace(p, "/go/src/github.com/lomorage/lomod/cmd/lomod/test/img", root+"/图片", -1)
+		} else if strings.Contains(p, "/go/src/github.com/lomorage/lomod/cmd/lomod/test") {
+			p = strings.Replace(p, "/go/src/github.com/lomorage/lomod/cmd/lomod/test", root, -1)
 		} else {
 			p, _ = filepath.Split(root)
 		}

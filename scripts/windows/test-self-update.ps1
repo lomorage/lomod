@@ -75,7 +75,7 @@ function Build-Lomoupg([string]$Version, [string]$OutFile) {
     $env:GOFLAGS = "-mod=vendor"
     Push-Location $RepoRoot
     try {
-        & go build -ldflags "-X bitbucket.org/lomoware/lomo-backend/common/release.Version=$Version" -o $OutFile ./cmd/lomoupg
+        & go build -ldflags "-X github.com/lomorage/lomod/common/release.Version=$Version" -o $OutFile ./cmd/lomoupg
         if ($LASTEXITCODE -ne 0) { throw "go build failed" }
     } finally { Pop-Location }
 }

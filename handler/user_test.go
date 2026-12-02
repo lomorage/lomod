@@ -14,11 +14,11 @@ import (
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/client"
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/album"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/client"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/album"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/user"
 	"github.com/pkg/errors"
 
 	. "gopkg.in/check.v1"

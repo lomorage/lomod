@@ -17,7 +17,7 @@ import (
 
 	"github.com/manifoldco/promptui"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
+	"github.com/lomorage/lomod/common"
 	"github.com/google/uuid"
 	"github.com/urfave/cli"
 )

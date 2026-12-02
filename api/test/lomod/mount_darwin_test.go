@@ -1,6 +1,6 @@
 package atlomod
 
-import "bitbucket.org/lomoware/lomo-backend/client"
+import "github.com/lomorage/lomod/client"
 
 func (ts *lomodAPISuite) rmMount(useSystemMethod bool) error {
 	return nil

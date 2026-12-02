@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"bitbucket.org/lomoware/lomo-backend/common/testutil"
+	"github.com/lomorage/lomod/common/testutil"
 )
 
 func main() {

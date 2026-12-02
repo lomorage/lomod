@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
+	"github.com/lomorage/lomod/common"
 	"github.com/leslie-wang/govips/pkg/vips"
 )
 

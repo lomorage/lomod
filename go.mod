@@ -1,4 +1,4 @@
-module bitbucket.org/lomoware/lomo-backend
+module github.com/lomorage/lomod
 
 require (
 	github.com/GeertJohan/go.rice v1.0.2

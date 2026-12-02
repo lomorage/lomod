@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/types"
 )
 
 type byNameDesc []*File

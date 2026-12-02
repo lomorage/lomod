@@ -7,11 +7,11 @@ import (
 	"net/http"
 	"strconv"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/group"
-	"bitbucket.org/lomoware/lomo-backend/common/logger"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/group"
+	"github.com/lomorage/lomod/common/logger"
+	"github.com/lomorage/lomod/common/user"
 	"github.com/gorilla/mux"
 	"github.com/sirupsen/logrus"
 )

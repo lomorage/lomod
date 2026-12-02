@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/cmd"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )

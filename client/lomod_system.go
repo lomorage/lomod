@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"net/url"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/types"
 )
 
 // System call system api and return its status

@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/types"
 )
 
 func randomBytes(t *testing.T, n int) []byte {

@@ -3,8 +3,8 @@ package handler
 import (
 	"syscall"
 
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common/cmd"
+	"github.com/lomorage/lomod/common/types"
 	"github.com/mackerelio/go-osstat/cpu"
 	"github.com/mackerelio/go-osstat/memory"
 )

@@ -6,7 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"bitbucket.org/lomoware/lomo-backend/common/scan"
+	"github.com/lomorage/lomod/common/scan"
 )
 
 // State represents system configuration after processing user input

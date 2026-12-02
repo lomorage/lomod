@@ -7,7 +7,7 @@ import (
 	"os"
 	"path"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
+	"github.com/lomorage/lomod/common"
 )
 
 // FileType indicates the type of file, either directory or plain file

@@ -7,7 +7,7 @@ import (
 	"path"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
+	"github.com/lomorage/lomod/common"
 
 	"github.com/gorilla/mux"
 
