@@ -3,9 +3,9 @@ package main
 import (
 	"archive/tar"
 	"compress/gzip"
-	"io/ioutil"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -42,22 +42,31 @@ func writeTarGz(t *testing.T, path string, entries []tarEntry) {
 }
 
 func TestUncompressTarGz(t *testing.T) {
-	tmp, err := ioutil.TempDir("", "lomoupg-test")
-	if err != nil {
-		t.Fatal(err)
+	tmp := t.TempDir()
+	canSymlink := true
+	if runtime.GOOS == "windows" {
+		// The tarball format is used for Unix releases. Windows can exercise
+		// symlink extraction when its developer-mode or token permits links.
+		probe := filepath.Join(tmp, "symlink-probe")
+		if err := os.Symlink("release", probe); err != nil {
+			t.Logf("skipping symlink assertions: %v", err)
+			canSymlink = false
+		}
 	}
-	defer os.RemoveAll(tmp)
 
 	// Same shape as `tar -C dist-macos -czf ... .`: a leading "./" entry, "./"-prefixed names.
 	src := filepath.Join(tmp, "release")
-	writeTarGz(t, src, []tarEntry{
+	entries := []tarEntry{
 		{hdr: tar.Header{Name: "./", Typeflag: tar.TypeDir, Mode: 0755}},
 		{hdr: tar.Header{Name: "./lomod", Typeflag: tar.TypeReg, Mode: 0755}, body: "binary"},
 		{hdr: tar.Header{Name: "./exiftool-pkg/bin/exiftool", Typeflag: tar.TypeReg, Mode: 0755}, body: "perl"},
-		{hdr: tar.Header{Name: "./exiftool", Typeflag: tar.TypeSymlink, Linkname: "exiftool-pkg/bin/exiftool"}},
 		{hdr: tar.Header{Name: "./libs/", Typeflag: tar.TypeDir, Mode: 0755}},
 		{hdr: tar.Header{Name: "./libs/libvips.dylib", Typeflag: tar.TypeReg, Mode: 0644}, body: "dylib"},
-	})
+	}
+	if canSymlink {
+		entries = append(entries, tarEntry{hdr: tar.Header{Name: "./exiftool", Typeflag: tar.TypeSymlink, Linkname: "exiftool-pkg/bin/exiftool"}})
+	}
+	writeTarGz(t, src, entries)
 
 	dst := filepath.Join(tmp, "out")
 	if err := uncompress(src, dst); err != nil {
@@ -68,16 +77,18 @@ func TestUncompressTarGz(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fi.Mode().Perm()&0100 == 0 {
+	if runtime.GOOS != "windows" && fi.Mode().Perm()&0100 == 0 {
 		t.Errorf("lomod lost its executable bit: %v", fi.Mode())
 	}
-	if link, err := os.Readlink(filepath.Join(dst, "exiftool")); err != nil || link != "exiftool-pkg/bin/exiftool" {
-		t.Errorf("exiftool symlink = %q, %v", link, err)
+	if canSymlink {
+		if link, err := os.Readlink(filepath.Join(dst, "exiftool")); err != nil || filepath.ToSlash(link) != "exiftool-pkg/bin/exiftool" {
+			t.Errorf("exiftool symlink = %q, %v", link, err)
+		}
+		if b, err := os.ReadFile(filepath.Join(dst, "exiftool")); err != nil || string(b) != "perl" {
+			t.Errorf("read through exiftool symlink = %q, %v", b, err)
+		}
 	}
-	if b, err := ioutil.ReadFile(filepath.Join(dst, "exiftool")); err != nil || string(b) != "perl" {
-		t.Errorf("read through exiftool symlink = %q, %v", b, err)
-	}
-	if b, err := ioutil.ReadFile(filepath.Join(dst, "libs", "libvips.dylib")); err != nil || string(b) != "dylib" {
+	if b, err := os.ReadFile(filepath.Join(dst, "libs", "libvips.dylib")); err != nil || string(b) != "dylib" {
 		t.Errorf("libs/libvips.dylib = %q, %v", b, err)
 	}
 }
@@ -93,7 +104,7 @@ func TestUncompressTarGzRejectsEscapes(t *testing.T) {
 		},
 	}
 	for name, entries := range cases {
-		tmp, err := ioutil.TempDir("", "lomoupg-test")
+		tmp, err := os.MkdirTemp("", "lomoupg-test")
 		if err != nil {
 			t.Fatal(err)
 		}

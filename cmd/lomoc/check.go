@@ -5,16 +5,15 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"log"
 	"os"
 	"path/filepath"
 	"text/tabwriter"
 	"time"
 
+	"github.com/leslie-wang/times"
 	"github.com/lomorage/lomod/common/exif"
 	"github.com/lomorage/lomod/common/ext"
-	"github.com/leslie-wang/times"
 	"github.com/pkg/errors"
 
 	"github.com/lomorage/lomod/common"
@@ -78,7 +77,7 @@ func checkConsistencyDB(ctx *cli.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := ioutil.WriteFile(filepath.Join(dir, "consistency.json"), content, filePermission); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "consistency.json"), content, filePermission); err != nil {
 		return err
 	}
 
@@ -100,7 +99,7 @@ func checkGPS(ctx *cli.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := ioutil.WriteFile(file, content, common.DefaultFilePermission); err != nil {
+	if err := os.WriteFile(file, content, common.DefaultFilePermission); err != nil {
 		return err
 	}
 	fmt.Println("Done. Refer " + file)

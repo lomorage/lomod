@@ -3,7 +3,6 @@ package handler
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"path"
@@ -17,12 +16,12 @@ import (
 	"github.com/lomorage/lomod/common/types"
 	"github.com/lomorage/lomod/common/user"
 
+	"github.com/gorilla/mux"
 	"github.com/lomorage/lomod/common"
 	"github.com/lomorage/lomod/common/asset"
 	"github.com/lomorage/lomod/common/dbx"
 	"github.com/lomorage/lomod/common/logger"
 	"github.com/lomorage/lomod/common/share"
-	"github.com/gorilla/mux"
 	"github.com/sirupsen/logrus"
 )
 
@@ -84,7 +83,7 @@ func (h *Handler) sendMultiple(w http.ResponseWriter, r *http.Request) {
 
 	defer r.Body.Close()
 	records := &types.Records{}
-	if err := json.NewDecoder(r.Body).Decode(records); err != nil {
+	if err := common.DecodeJSONBody(w, r, records); err != nil {
 		common.WriteError(w, err)
 		return
 	}

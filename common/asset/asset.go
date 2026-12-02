@@ -6,19 +6,19 @@ import (
 	"database/sql"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/leslie-wang/govips/pkg/vips"
 	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/dbx"
 	"github.com/lomorage/lomod/common/ext"
 	"github.com/lomorage/lomod/common/preview"
 	"github.com/lomorage/lomod/common/types"
 	"github.com/lomorage/lomod/common/user"
-	"github.com/leslie-wang/govips/pkg/vips"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -291,140 +291,117 @@ func parseAssetID(name string) (int, error) {
 	return id, nil
 }
 
-// parseAssetIDs parses asset names into IDs, and joins them for an SQL "in (...)" list.
-// The IDs are integers, so the list is safe to put into the statement.
-func parseAssetIDs(names []string) ([]int, string, error) {
-	ids := make([]int, 0, len(names))
-	strs := make([]string, 0, len(names))
-	for _, n := range names {
-		id, err := parseAssetID(n)
+// ValidateAssetIDs returns existing asset IDs and keys that do not belong to the user.
+func ValidateAssetIDs(ctx context.Context, tx *sql.Tx, userid int, assetIDs []string) ([]int, []string, error) {
+	ids := []int{}
+	hashes := []string{}
+	missingIDs := map[int]bool{}
+	missingHashes := map[string]bool{}
+	for _, key := range assetIDs {
+		if IsHash(key) {
+			if !missingHashes[key] {
+				hashes = append(hashes, key)
+				missingHashes[key] = true
+			}
+			continue
+		}
+		id, err := parseAssetID(key)
 		if err != nil {
-			return nil, "", err
-		}
-		ids = append(ids, id)
-		strs = append(strs, strconv.Itoa(id))
-	}
-	return ids, strings.Join(strs, ","), nil
-}
-
-// placeholders returns "?,?,..." with n placeholders.
-func placeholders(n int) string {
-	return strings.TrimSuffix(strings.Repeat("?,", n), ",")
-}
-
-// ValidateAssetIDs validate and return existed and not exist asset IDs in the system separately
-func ValidateAssetIDs(ctx context.Context, tx *sql.Tx, userid int, assetIDs []string) ([]int,
-	[]string, error) {
-	names := []string{}
-	hashs := []interface{}{}
-	existIDs := []int{}
-	notExistIDs := map[string]struct{}{}
-	notExistHashs := map[string]struct{}{}
-	for _, id := range assetIDs {
-		if IsHash(id) {
-			hashs = append(hashs, id)
-			notExistHashs[id] = struct{}{}
-		} else {
-			names = append(names, id)
-		}
-	}
-	ids, idList, err := parseAssetIDs(names)
-	if err != nil {
-		return nil, nil, err
-	}
-	for _, id := range ids {
-		notExistIDs[strconv.Itoa(id)] = struct{}{}
-	}
-
-	idCondition := ""
-	if len(ids) > 0 {
-		idCondition = fmt.Sprintf("id in (%s)", idList)
-	}
-	hashCondition := ""
-	if len(hashs) > 0 {
-		hashCondition = fmt.Sprintf("hash in (%s)", placeholders(len(hashs)))
-	}
-	statement := fmt.Sprintf("select id, hash from asset where user_id = %d", userid)
-	if idCondition != "" && hashCondition != "" {
-		statement += " and (" + idCondition + " or " + hashCondition + ")"
-	} else if idCondition != "" {
-		statement += " and " + idCondition
-	} else {
-		statement += " and " + hashCondition
-	}
-	logrus.Debug(statement)
-	stmt, err := tx.Prepare(statement)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer stmt.Close()
-
-	rows, err := stmt.QueryContext(ctx, hashs...)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		id := 0
-		hash := ""
-		if err := rows.Scan(&id, &hash); err != nil {
 			return nil, nil, err
 		}
-		existIDs = append(existIDs, id)
-		delete(notExistIDs, strconv.Itoa(id))
-		delete(notExistHashs, hash)
+		if !missingIDs[id] {
+			ids = append(ids, id)
+			missingIDs[id] = true
+		}
 	}
-	retIDs := []string{}
-	for id := range notExistIDs {
-		retIDs = append(retIDs, id)
+
+	existing := []int{}
+	seen := map[int]bool{}
+	find := func(column string, placeholders string, args []interface{}) error {
+		statement := "select id, hash from asset where user_id = ? and " + column + " in (" + placeholders + ")"
+		rows, err := tx.QueryContext(ctx, statement, append([]interface{}{userid}, args...)...)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id int
+			var hash string
+			if err := rows.Scan(&id, &hash); err != nil {
+				return err
+			}
+			if !seen[id] {
+				seen[id] = true
+				existing = append(existing, id)
+			}
+			delete(missingIDs, id)
+			delete(missingHashes, hash)
+		}
+		return rows.Err()
 	}
-	for id := range notExistHashs {
-		retIDs = append(retIDs, id)
+	err := dbx.ForEachInBatch(ids, func(placeholders string, args []interface{}) error {
+		return find("id", placeholders, args)
+	})
+	if err != nil {
+		return nil, nil, err
 	}
-	return existIDs, retIDs, rows.Err()
+	err = dbx.ForEachInBatch(hashes, func(placeholders string, args []interface{}) error {
+		return find("hash", placeholders, args)
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+
+	missing := []string{}
+	for id := range missingIDs {
+		missing = append(missing, strconv.Itoa(id))
+	}
+	for hash := range missingHashes {
+		missing = append(missing, hash)
+	}
+	return existing, missing, nil
 }
 
-// SplitAssetIDs split asset ID into not exist and exist in given album
-func SplitAssetIDs(ctx context.Context, tx *sql.Tx, albumID int, assetIDs []string) ([]int,
-	[]string, error) {
-	existIDs := []int{}
-	ids, idList, err := parseAssetIDs(assetIDs)
-	if err != nil {
-		return nil, nil, err
-	}
-	notExistIDs := map[string]struct{}{}
-	for _, id := range ids {
-		notExistIDs[strconv.Itoa(id)] = struct{}{}
-	}
-
-	statement := fmt.Sprintf("select asset_id from asset_album where album_id = %d and asset_id in (%s)", albumID,
-		idList)
-	stmt, err := tx.Prepare(statement)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer stmt.Close()
-
-	rows, err := stmt.QueryContext(ctx)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		id := 0
-		if err := rows.Scan(&id); err != nil {
+// SplitAssetIDs splits asset IDs into those in the album and those outside of it.
+func SplitAssetIDs(ctx context.Context, tx *sql.Tx, albumID int, assetIDs []string) ([]int, []string, error) {
+	ids := []int{}
+	missingIDs := map[int]bool{}
+	for _, key := range assetIDs {
+		id, err := parseAssetID(key)
+		if err != nil {
 			return nil, nil, err
 		}
-		existIDs = append(existIDs, id)
-		delete(notExistIDs, strconv.Itoa(id))
+		if !missingIDs[id] {
+			ids = append(ids, id)
+			missingIDs[id] = true
+		}
 	}
-	retIDs := []string{}
-	for id := range notExistIDs {
-		retIDs = append(retIDs, id)
+	existing := []int{}
+	err := dbx.ForEachInBatch(ids, func(placeholders string, args []interface{}) error {
+		rows, err := tx.QueryContext(ctx, "select asset_id from asset_album where album_id = ? and asset_id in ("+
+			placeholders+")", append([]interface{}{albumID}, args...)...)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id int
+			if err := rows.Scan(&id); err != nil {
+				return err
+			}
+			existing = append(existing, id)
+			delete(missingIDs, id)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, nil, err
 	}
-	return existIDs, retIDs, rows.Err()
+	missing := []string{}
+	for id := range missingIDs {
+		missing = append(missing, strconv.Itoa(id))
+	}
+	return existing, missing, nil
 }
 
 func getAsset(ctx context.Context, tx *sql.Tx, inclMeta bool, userid int, where string, arg interface{}) (*types.Asset, error) {
@@ -471,25 +448,9 @@ func getAsset(ctx context.Context, tx *sql.Tx, inclMeta bool, userid int, where 
 
 // GetAssetIDByHash returns asset id and extension id by hash
 func GetAssetIDByHash(ctx context.Context, tx *sql.Tx, userid int, hash string) (int, int, error) {
-	sqlStatement := ""
-	if userid == 0 {
-		sqlStatement = "select id, ext_id from asset where hash = ?"
-	} else {
-		sqlStatement = "select id, ext_id from asset where user_id = ? and hash = ?"
-	}
-
-	stmt, err := tx.Prepare(sqlStatement)
-	if err != nil {
-		return -1, -1, err
-	}
-	defer stmt.Close()
-
 	var assetID, extID int
-	if userid == 0 {
-		err = stmt.QueryRowContext(ctx, hash).Scan(&assetID, &extID)
-	} else {
-		err = stmt.QueryRowContext(ctx, userid, hash).Scan(&assetID, &extID)
-	}
+	err := tx.QueryRowContext(ctx, "select id, ext_id from asset where user_id = ? and hash = ?", userid, hash).
+		Scan(&assetID, &extID)
 	if err != nil {
 		if common.IsErrNoRows(err) {
 			return -1, -1, common.ErrAssetNotExistForUser
@@ -514,7 +475,7 @@ func DeleteAsset(ctx context.Context, tx *sql.Tx, userid, assetid int, force boo
 	}
 
 	// delete both default sized preview and specified sized preview
-	pfs, err := ioutil.ReadDir(previewPath)
+	pfs, err := os.ReadDir(previewPath)
 	if err != nil {
 		return err
 	}
@@ -800,7 +761,7 @@ func UpdateAssetTime(ctx context.Context, tx *sql.Tx, userid, aid, newYear, newM
 	oldPreviewPrefix := ext.NormalizeAssetName(oldYear, oldMonth, oldDay, aid)
 	newPreviewPrefix := ext.NormalizeAssetName(newYear, newMonth, newDay, aid)
 
-	fis, err := ioutil.ReadDir(oldPreviewBaseDir)
+	fis, err := os.ReadDir(oldPreviewBaseDir)
 	if err != nil {
 		logrus.Warnf("read preview directory %s: %s", oldPreviewBaseDir, err)
 		return a, nil
@@ -850,55 +811,46 @@ type SetAssetStatusReply struct {
 // UpdateAssetsHidden set assets hidden or un-hidden
 func UpdateAssetsStatus(ctx context.Context, tx *sql.Tx, uid int, flag types.AssetStatus,
 	assetIDs []string, isSet bool) (map[string]SetAssetStatusReply, error) {
-	ids, idList, err := parseAssetIDs(assetIDs)
-	if err != nil {
-		return nil, err
+	ids := []int{}
+	idMap := map[int]string{}
+	for _, key := range assetIDs {
+		id, err := parseAssetID(key)
+		if err != nil {
+			return nil, err
+		}
+		if _, exists := idMap[id]; !exists {
+			ids = append(ids, id)
+		}
+		idMap[id] = key
 	}
-	idMap := map[string]string{}
-	for i, id := range ids {
-		idMap[strconv.Itoa(id)] = assetIDs[i]
-	}
-	statement := fmt.Sprintf("select id, status, create_time from asset where user_id=%d and id in (%s)", uid,
-		idList)
-	rows, err := tx.QueryContext(ctx, statement)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
 	updateArgs := map[int]int{}
 	reply := map[string]SetAssetStatusReply{}
-	for rows.Next() {
-		var (
-			id, status int
-			dtStr      string
-		)
-		err = rows.Scan(&id, &status, &dtStr)
+	err := dbx.ForEachInBatch(ids, func(placeholders string, args []interface{}) error {
+		rows, err := tx.QueryContext(ctx, "select id, status, create_time from asset where user_id = ? and id in ("+
+			placeholders+")", append([]interface{}{uid}, args...)...)
 		if err != nil {
-			return nil, err
+			return err
 		}
-
-		dt, err := types.ParseDBTime(dtStr)
-		if err != nil {
-			return nil, err
+		defer rows.Close()
+		for rows.Next() {
+			var id, status int
+			var dtStr string
+			if err := rows.Scan(&id, &status, &dtStr); err != nil {
+				return err
+			}
+			dt, err := types.ParseDBTime(dtStr)
+			if err != nil {
+				return err
+			}
+			newStatus := types.UnsetAssetStatus(status, flag)
+			if isSet {
+				newStatus = types.SetAssetStatus(status, flag)
+			}
+			updateArgs[id] = newStatus
+			reply[idMap[id]] = SetAssetStatusReply{Status: newStatus, AssetCreateDate: dt.Time}
 		}
-
-		newStatus := 0
-		if isSet {
-			newStatus = types.SetAssetStatus(status, flag)
-		} else {
-			newStatus = types.UnsetAssetStatus(status, flag)
-		}
-		updateArgs[id] = newStatus
-
-		aid, ok := idMap[strconv.Itoa(id)]
-		if !ok {
-			logrus.Warnf("during id remap, unable to find %d in %v", id, idMap)
-			continue
-		}
-		reply[aid] = SetAssetStatusReply{Status: newStatus, AssetCreateDate: dt.Time}
-	}
-	err = rows.Err()
+		return rows.Err()
+	})
 	if err != nil {
 		return nil, err
 	}

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	"image/jpeg"
-	"io/ioutil"
 	"log"
 	"math"
 	"os"
@@ -31,12 +30,12 @@ func main() {
 	if len(os.Args) != 2 {
 		log.Fatal("Usage: [/path/to/image]")
 	}
-	cascadeFile, err := ioutil.ReadFile(faceFile)
+	cascadeFile, err := os.ReadFile(faceFile)
 	if err != nil {
 		log.Fatalf("Error reading the cascade file: %v", err)
 	}
 
-	puplocCascade, err := ioutil.ReadFile(pupFile)
+	puplocCascade, err := os.ReadFile(pupFile)
 	if err != nil {
 		log.Fatalf("Error reading the puploc cascade file: %s", err)
 	}
@@ -57,7 +56,7 @@ func main() {
 
 	// eyes
 	for _, fn := range eyesCascade {
-		f, err := ioutil.ReadFile(filepath.Join(filepath.Join(".", "lps"), fn))
+		f, err := os.ReadFile(filepath.Join(filepath.Join(".", "lps"), fn))
 		if err != nil {
 			log.Fatalf("failed to read %s: %s", fn, err)
 		}
@@ -70,7 +69,7 @@ func main() {
 
 	// mouth
 	for _, fn := range mouthCascade {
-		f, err := ioutil.ReadFile(filepath.Join(filepath.Join(".", "lps"), fn))
+		f, err := os.ReadFile(filepath.Join(filepath.Join(".", "lps"), fn))
 		if err != nil {
 			log.Fatalf("failed to read %s: %s", fn, err)
 		}
@@ -94,7 +93,7 @@ func process(filename string) error {
 	if !stat.IsDir() {
 		return extractFace(filename)
 	}
-	files, err := ioutil.ReadDir(filename)
+	files, err := os.ReadDir(filename)
 	if err != nil {
 		return err
 	}

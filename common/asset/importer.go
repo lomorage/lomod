@@ -76,13 +76,9 @@ func MoveAsset(ctx context.Context, tx *sql.Tx, userid int, hash string, dt time
 	if err != nil {
 		return err
 	}
-	stmt, err := tx.Prepare("select id, year, month, day, ext_id from asset where hash = ?")
-	if err != nil {
-		return err
-	}
-	defer stmt.Close()
 	var id, y, m, d, extID int
-	if err := stmt.QueryRowContext(ctx, hash).Scan(&id, &y, &m, &d, &extID); err != nil {
+	if err := tx.QueryRowContext(ctx, "select id, year, month, day, ext_id from asset where user_id = ? and hash = ?",
+		userid, hash).Scan(&id, &y, &m, &d, &extID); err != nil {
 		return err
 	}
 

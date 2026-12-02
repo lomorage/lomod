@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"log"
 	"net"
 	"net/http"
@@ -16,6 +15,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/leslie-wang/zeroconf"
 	"github.com/lomorage/lomod/client"
 	"github.com/lomorage/lomod/cmd/lomoc/ui"
 	"github.com/lomorage/lomod/common"
@@ -24,7 +24,6 @@ import (
 	scann "github.com/lomorage/lomod/common/scan"
 	"github.com/lomorage/lomod/common/security"
 	"github.com/lomorage/lomod/common/types"
-	"github.com/leslie-wang/zeroconf"
 	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
@@ -291,7 +290,7 @@ func importDirByAPI(cli *client.Lomod, top string, move, scanVideo, useExifTime 
 }
 
 func importDirByTime(cli *client.Lomod, top string, askConfirm bool) error {
-	years, err := ioutil.ReadDir(top)
+	years, err := os.ReadDir(top)
 	if err != nil {
 		return err
 	}
@@ -306,7 +305,7 @@ func importDirByTime(cli *client.Lomod, top string, askConfirm bool) error {
 			return errors.Errorf("%s has wrong year folder name: %s", top, year.Name())
 		}
 		yDir := filepath.Join(top, year.Name())
-		months, err := ioutil.ReadDir(yDir)
+		months, err := os.ReadDir(yDir)
 		if err != nil {
 			return err
 		}
@@ -320,7 +319,7 @@ func importDirByTime(cli *client.Lomod, top string, askConfirm bool) error {
 				return errors.Errorf("%s has wrong month folder name: %s", yDir, month.Name())
 			}
 			mDir := filepath.Join(yDir, month.Name())
-			days, err := ioutil.ReadDir(mDir)
+			days, err := os.ReadDir(mDir)
 			if err != nil {
 				return err
 			}
@@ -335,7 +334,7 @@ func importDirByTime(cli *client.Lomod, top string, askConfirm bool) error {
 				}
 				dDir := filepath.Join(mDir, day.Name())
 				t := time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.Local)
-				files, err := ioutil.ReadDir(dDir)
+				files, err := os.ReadDir(dDir)
 				if err != nil {
 					return err
 				}

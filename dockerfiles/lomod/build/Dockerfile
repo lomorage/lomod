@@ -3,6 +3,7 @@ FROM $BASE_DOCKER
 
 ARG SRC_DIR
 
+COPY go.mod go.sum $SRC_DIR/
 COPY vendor $SRC_DIR/vendor
 COPY migrations $SRC_DIR/migrations
 COPY client $SRC_DIR/client

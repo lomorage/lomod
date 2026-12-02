@@ -5,7 +5,6 @@ import (
 	"compress/gzip"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -62,7 +61,7 @@ func (ts *mainSuite) testDownloadLog(c *C, files map[string]string) map[string]s
 		}
 		body, ok := files[hdr.Name]
 		if !ok {
-			_, err := io.Copy(ioutil.Discard, tr)
+			_, err := io.Copy(io.Discard, tr)
 			c.Assert(err, IsNil)
 			continue
 		}
@@ -89,7 +88,7 @@ func (ts *mainSuite) TestUploadLog(c *C) {
 	_, err = os.Stat(expectLog)
 	c.Assert(err, IsNil)
 
-	content, err := ioutil.ReadFile(expectLog)
+	content, err := os.ReadFile(expectLog)
 	c.Assert(err, IsNil)
 	c.Assert(string(content), Equals, logContent)
 
@@ -98,7 +97,7 @@ func (ts *mainSuite) TestUploadLog(c *C) {
 	_, err = os.Stat(expectLog)
 	c.Assert(err, IsNil)
 
-	content, err = ioutil.ReadFile(expectLog)
+	content, err = os.ReadFile(expectLog)
 	c.Assert(err, IsNil)
 	c.Assert(string(content), Equals, logContent)
 }

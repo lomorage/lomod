@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"hash"
-	"io/ioutil"
 	"os"
 
 	"github.com/pkg/errors"
@@ -61,7 +60,7 @@ func saveResumeState(cachedFilename string, size int64, h hash.Hash) error {
 	// write then rename, so a reader never sees a half-written state
 	name := resumeStateFilename(cachedFilename)
 	tmp := name + ".tmp"
-	if err := ioutil.WriteFile(tmp, data, 0600); err != nil {
+	if err := os.WriteFile(tmp, data, 0600); err != nil {
 		return err
 	}
 	return os.Rename(tmp, name)
@@ -74,7 +73,7 @@ func loadResumeState(cachedFilename string, size int64) hash.Hash {
 	if err != nil || fi.Size() != size {
 		return nil
 	}
-	data, err := ioutil.ReadFile(resumeStateFilename(cachedFilename))
+	data, err := os.ReadFile(resumeStateFilename(cachedFilename))
 	if err != nil {
 		if !os.IsNotExist(err) {
 			logrus.Warnf("read resume state of %s: %v", cachedFilename, err)

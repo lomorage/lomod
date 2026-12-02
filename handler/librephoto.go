@@ -12,7 +12,6 @@ import (
 	"github.com/lomorage/lomod/common/user"
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"github.com/gorilla/mux"
 	"github.com/pkg/errors"
@@ -290,7 +289,7 @@ func (h *Handler) assetHide(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ad := &types.AssetsEditHidden{}
-	if err := json.NewDecoder(r.Body).Decode(ad); err != nil {
+	if err := common.DecodeJSONBody(w, r, ad); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -308,7 +307,7 @@ func (h *Handler) assetFavorite(w http.ResponseWriter, r *http.Request) {
 	}
 
 	af := &types.AssetsEditFavorite{}
-	if err := json.NewDecoder(r.Body).Decode(af); err != nil {
+	if err := common.DecodeJSONBody(w, r, af); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -326,7 +325,7 @@ func (h *Handler) assetPublic(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ap := &types.AssetsEditPublic{}
-	if err := json.NewDecoder(r.Body).Decode(ap); err != nil {
+	if err := common.DecodeJSONBody(w, r, ap); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -482,7 +481,7 @@ func (h *Handler) downloadAssets(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ad := &types.AssetsDownload{}
-	if err := json.NewDecoder(r.Body).Decode(ad); err != nil {
+	if err := common.DecodeJSONBody(w, r, ad); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -578,7 +577,7 @@ func (h *Handler) obtainToken(w http.ResponseWriter, r *http.Request) {
 	h.CORS(w, r)
 
 	otr := &obtainTokenRequest{}
-	if err := json.NewDecoder(r.Body).Decode(otr); err != nil {
+	if err := common.DecodeJSONBody(w, r, otr); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -622,7 +621,7 @@ func (h *Handler) refreshToken(w http.ResponseWriter, r *http.Request) {
 	h.CORS(w, r)
 
 	rtr := &refreshTokenRequest{}
-	if err := json.NewDecoder(r.Body).Decode(rtr); err != nil {
+	if err := common.DecodeJSONBody(w, r, rtr); err != nil {
 		common.WriteError(w, err)
 		return
 	}

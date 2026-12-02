@@ -3,7 +3,6 @@ package mountinfo
 import (
 	"bufio"
 	"bytes"
-	"io/ioutil"
 	"net"
 	"net/url"
 	"os"
@@ -131,7 +130,7 @@ func parseRemoteMountHost(source, fsType string) string {
 // read device UUID from /dev/disk/by-uuid
 func getDeviceUUIDByFS(blockDev string) (string, error) {
 	logrus.Tracef("probe uuid directory: %s", uuidDir)
-	files, err := ioutil.ReadDir(uuidDir)
+	files, err := os.ReadDir(uuidDir)
 	if err != nil {
 		return "", err
 	}

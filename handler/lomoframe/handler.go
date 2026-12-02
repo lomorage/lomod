@@ -3,7 +3,6 @@ package lomoframe
 import (
 	"context"
 	"encoding/json"
-	"io/ioutil"
 	"net"
 	"net/http"
 	_ "net/http/pprof" // pprof for run time debug
@@ -14,13 +13,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gorilla/mux"
 	"github.com/lomorage/lomod/client"
 	"github.com/lomorage/lomod/common"
 	"github.com/lomorage/lomod/common/logger"
 	lnet "github.com/lomorage/lomod/common/net"
 	"github.com/lomorage/lomod/common/release"
 	"github.com/lomorage/lomod/common/security"
-	"github.com/gorilla/mux"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 	qrcode "github.com/skip2/go-qrcode"
@@ -88,7 +87,7 @@ func NewHandler(ctx context.Context, c *Config) (*Handler, error) {
 	}
 
 	go func() {
-		err := http.ListenAndServe("localhost:6060", nil)
+		err := common.NewHTTPServer("localhost:6060", nil).ListenAndServe()
 		if err != nil {
 			logrus.Errorf("Failed to start web server: %v\n", err)
 		}
@@ -143,7 +142,7 @@ func (h *Handler) loadConf(cfile string) error {
 		return nil
 	}
 
-	data, err := ioutil.ReadFile(filename)
+	data, err := os.ReadFile(filename)
 	if err != nil {
 		return err
 	}

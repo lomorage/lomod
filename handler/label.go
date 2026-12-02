@@ -3,16 +3,15 @@ package handler
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"net/http"
 	"strconv"
 
+	"github.com/gorilla/mux"
 	"github.com/lomorage/lomod/common"
 	"github.com/lomorage/lomod/common/asset"
 	"github.com/lomorage/lomod/common/dbx"
 	"github.com/lomorage/lomod/common/logger"
 	"github.com/lomorage/lomod/common/types"
-	"github.com/gorilla/mux"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -47,7 +46,7 @@ func (h *Handler) addAssetLabel(w http.ResponseWriter, r *http.Request) {
 	}
 
 	label := &types.AssetLabel{}
-	if err := json.NewDecoder(r.Body).Decode(&label); err != nil {
+	if err := common.DecodeJSONBody(w, r, &label); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -106,7 +105,7 @@ func (h *Handler) addAssetsInLabel(w http.ResponseWriter, r *http.Request) {
 
 	aids := []string{}
 	defer r.Body.Close()
-	if err := json.NewDecoder(r.Body).Decode(&aids); err != nil {
+	if err := common.DecodeJSONBody(w, r, &aids); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -148,7 +147,7 @@ func (h *Handler) deleteAssetsFromLabel(w http.ResponseWriter, r *http.Request) 
 	}
 
 	aids := []string{}
-	if err := json.NewDecoder(r.Body).Decode(&aids); err != nil {
+	if err := common.DecodeJSONBody(w, r, &aids); err != nil {
 		common.WriteError(w, err)
 		return
 	}

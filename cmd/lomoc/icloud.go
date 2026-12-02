@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"net/http"
 	"net/url"
 	"os"
@@ -17,8 +16,8 @@ import (
 
 	"github.com/manifoldco/promptui"
 
-	"github.com/lomorage/lomod/common"
 	"github.com/google/uuid"
+	"github.com/lomorage/lomod/common"
 	"github.com/urfave/cli"
 )
 
@@ -175,7 +174,7 @@ func sendRequest(method, u string, q map[string]string, h map[string]string, c [
 		return nil, nil, fmt.Errorf("receive error - %s", http.StatusText(resp.StatusCode))
 	}
 	defer resp.Body.Close()
-	data, err := ioutil.ReadAll(resp.Body)
+	data, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -199,7 +198,7 @@ func icloudLoadSession() (*icloudSession, error) {
 		}
 	}
 	session := &icloudSession{}
-	data, err := ioutil.ReadFile(filepath.Join(dir, icloudSessionData2))
+	data, err := os.ReadFile(filepath.Join(dir, icloudSessionData2))
 	if err != nil {
 		return nil, err
 	}
@@ -242,7 +241,7 @@ func icloudLogin(ctx *cli.Context) error {
 	} else {
 		fmt.Println("Load cached session data")
 		session = &icloudSession{}
-		data, err := ioutil.ReadFile(fileSessionData)
+		data, err := os.ReadFile(fileSessionData)
 		if err != nil {
 			return err
 		}
@@ -294,10 +293,10 @@ func icloudLoginRequest(username, password, fileResponse, fileResponseData, file
 	}
 	defer resp.Body.Close()
 
-	if err := ioutil.WriteFile(fileResponse, []byte(fmt.Sprintf("%v", *resp)), common.DefaultFolderPermission); err != nil {
+	if err := os.WriteFile(fileResponse, []byte(fmt.Sprintf("%v", *resp)), common.DefaultFolderPermission); err != nil {
 		return nil, err
 	}
-	if err := ioutil.WriteFile(fileResponseData, []byte(fmt.Sprintf("%v", *resp)), common.DefaultFolderPermission); err != nil {
+	if err := os.WriteFile(fileResponseData, []byte(fmt.Sprintf("%v", *resp)), common.DefaultFolderPermission); err != nil {
 		return nil, err
 	}
 	reply := &icloudUserLoginReply{}
@@ -318,7 +317,7 @@ func icloudLoginRequest(username, password, fileResponse, fileResponseData, file
 		return nil, err
 	}
 
-	return newSession, ioutil.WriteFile(fileSessionData, data, common.DefaultFolderPermission)
+	return newSession, os.WriteFile(fileSessionData, data, common.DefaultFolderPermission)
 }
 
 func icloudListTrustedDevice(session *icloudSession) error {

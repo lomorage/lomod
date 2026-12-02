@@ -30,21 +30,28 @@ limit 100
 `
 )
 
-func (h *Handler) migrate() {
-	h.fixBadAssetSize()
-	h.migrateAssetSize()
-	h.fixBadAssetAspectRatio()
-	h.migrateAssetAspectRatio()
-	go func() {
-		h.cleanupOrphanAssetIDs()
-		//h.migratePlaces()
-		h.migrateScenes()
-		//h.migrateExif()
-	}()
+func waitForMigrationRetry(ctx context.Context) bool {
+	timer := time.NewTimer(time.Minute)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
+	}
 }
 
-func (h *Handler) fixBadAssetSize() {
-	err := dbx.InQuery(h.db, func(ctx context.Context, tx *sql.Tx) error {
+func (h *Handler) migrate(migrationCtx context.Context) {
+	h.migrateAssetSize(migrationCtx)
+	h.migrateAssetAspectRatio(migrationCtx)
+	h.cleanupOrphanAssetIDs(migrationCtx)
+	//h.migratePlaces(migrationCtx)
+	h.migrateScenes(migrationCtx)
+	//h.migrateExif(migrationCtx)
+}
+
+func (h *Handler) fixBadAssetSize(migrationCtx context.Context) {
+	err := dbx.InQueryContext(migrationCtx, h.db, func(ctx context.Context, tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, "update asset set size=0 where size is NULL")
 		return err
 	})
@@ -53,8 +60,8 @@ func (h *Handler) fixBadAssetSize() {
 	}
 }
 
-func (h *Handler) fixBadAssetAspectRatio() {
-	err := dbx.InQuery(h.db, func(ctx context.Context, tx *sql.Tx) error {
+func (h *Handler) fixBadAssetAspectRatio(migrationCtx context.Context) {
+	err := dbx.InQueryContext(migrationCtx, h.db, func(ctx context.Context, tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, "update asset set aspect_ratio=0.0 where aspect_ratio is NULL")
 		return err
 	})
@@ -63,10 +70,10 @@ func (h *Handler) fixBadAssetAspectRatio() {
 	}
 }
 
-func (h *Handler) migrateAssets(typ, statement string, cb func(map[int]string, map[int][]string)) {
+func (h *Handler) migrateAssets(migrationCtx context.Context, typ, statement string, cb func(map[int]string, map[int][]string)) {
 	users := map[int]string{}
-	for {
-		err := dbx.InQuery(h.db, func(ctx context.Context, tx *sql.Tx) error {
+	for migrationCtx.Err() == nil {
+		err := dbx.InQueryContext(migrationCtx, h.db, func(ctx context.Context, tx *sql.Tx) error {
 			//return home dir if request is from localhost
 			us, err := user.ListUsers(ctx, tx)
 			if err != nil {
@@ -84,12 +91,14 @@ func (h *Handler) migrateAssets(typ, statement string, cb func(map[int]string, m
 			break
 		}
 		logrus.Warnf("while listing user for migrate asset %s: %s", typ, err)
-		time.Sleep(time.Minute)
+		if !waitForMigrationRetry(migrationCtx) {
+			return
+		}
 	}
 
-	for {
+	for migrationCtx.Err() == nil {
 		assetPaths := map[int][]string{}
-		if err := dbx.InQuery(h.db, func(ctx context.Context, tx *sql.Tx) error {
+		if err := dbx.InQueryContext(migrationCtx, h.db, func(ctx context.Context, tx *sql.Tx) error {
 			for uid, homeDir := range users {
 				rows, err := tx.QueryContext(ctx, statement, uid)
 				if err != nil {
@@ -126,7 +135,9 @@ func (h *Handler) migrateAssets(typ, statement string, cb func(map[int]string, m
 			return nil
 		}); err != nil {
 			logrus.Warnf("while getting unprocess asset file %s: %s", typ, err)
-			time.Sleep(time.Minute)
+			if !waitForMigrationRetry(migrationCtx) {
+				return
+			}
 			continue
 		}
 
@@ -139,15 +150,18 @@ func (h *Handler) migrateAssets(typ, statement string, cb func(map[int]string, m
 	}
 }
 
-func (h *Handler) migrateAssetSize() {
+func (h *Handler) migrateAssetSize(migrationCtx context.Context) {
 	users := map[int]string{}
-	h.migrateAssets("size", statementSize, func(us map[int]string, assetPaths map[int][]string) {
+	h.migrateAssets(migrationCtx, "size", statementSize, func(us map[int]string, assetPaths map[int][]string) {
 		if len(users) == 0 {
 			users = us
 		}
 
 		assetSizes := map[int]int{}
 		for id, p := range assetPaths {
+			if migrationCtx.Err() != nil {
+				return
+			}
 			stat, err := os.Stat(p[0])
 			if err != nil {
 				logrus.Warnf("%s stat got: %s", p[0], err)
@@ -156,8 +170,8 @@ func (h *Handler) migrateAssetSize() {
 			}
 			assetSizes[id] = int(stat.Size())
 		}
-		for {
-			if err := dbx.InQuery(h.db, func(ctx context.Context, tx *sql.Tx) error {
+		for migrationCtx.Err() == nil {
+			if err := dbx.InQueryContext(migrationCtx, h.db, func(ctx context.Context, tx *sql.Tx) error {
 				for id, size := range assetSizes {
 					_, err := tx.ExecContext(ctx, "update asset set size = ? where id = ?", size, id)
 					if err != nil {
@@ -167,7 +181,9 @@ func (h *Handler) migrateAssetSize() {
 				return nil
 			}); err != nil {
 				logrus.Warnf("while migrate asset file size: %s", err)
-				time.Sleep(time.Minute)
+				if !waitForMigrationRetry(migrationCtx) {
+					return
+				}
 				continue
 			}
 			break
@@ -179,8 +195,8 @@ func (h *Handler) migrateAssetSize() {
 	}
 	statement := "select user_id, ext_id, count(*), sum(size) from asset where user_id in (" +
 		strings.Join(uids, ",") + ") group by ext_id, user_id"
-	for {
-		if err := dbx.InQuery(h.db, func(ctx context.Context, tx *sql.Tx) error {
+	for migrationCtx.Err() == nil {
+		if err := dbx.InQueryContext(migrationCtx, h.db, func(ctx context.Context, tx *sql.Tx) error {
 			rows, err := tx.QueryContext(ctx, statement)
 			if err != nil {
 				return err
@@ -198,17 +214,22 @@ func (h *Handler) migrateAssetSize() {
 			return rows.Err()
 		}); err != nil {
 			logrus.Warnf("calculate user asset summary: %s", err)
-			time.Sleep(time.Minute)
+			if !waitForMigrationRetry(migrationCtx) {
+				return
+			}
 			continue
 		}
 		break
 	}
 }
 
-func (h *Handler) migrateAssetAspectRatio() {
-	h.migrateAssets("aspect_ratio", statementAspectRatio, func(us map[int]string, assetPaths map[int][]string) {
+func (h *Handler) migrateAssetAspectRatio(migrationCtx context.Context) {
+	h.migrateAssets(migrationCtx, "aspect_ratio", statementAspectRatio, func(us map[int]string, assetPaths map[int][]string) {
 		assetAspectRatios := map[int]float32{}
 		for id, p := range assetPaths {
+			if migrationCtx.Err() != nil {
+				return
+			}
 			filename := ext.MkPreviewAssetName(p[1], strings.TrimPrefix(filepath.Ext(p[0]), "."), common.MaxPreviewWidth, 0, false, !h.conf.UseJpg)
 			tags, err := exif.NewTags(filename, h.exiftool, "")
 			if err != nil {
@@ -218,8 +239,8 @@ func (h *Handler) migrateAssetAspectRatio() {
 			}
 			assetAspectRatios[id] = float32(tags.GetWidth()) / float32(tags.GetHeight())
 		}
-		for {
-			if err := dbx.InQuery(h.db, func(ctx context.Context, tx *sql.Tx) error {
+		for migrationCtx.Err() == nil {
+			if err := dbx.InQueryContext(migrationCtx, h.db, func(ctx context.Context, tx *sql.Tx) error {
 				for id, ar := range assetAspectRatios {
 					_, err := tx.ExecContext(ctx, "update asset set aspect_ratio = ? where id = ?", ar, id)
 					if err != nil {
@@ -229,7 +250,9 @@ func (h *Handler) migrateAssetAspectRatio() {
 				return nil
 			}); err != nil {
 				logrus.Warnf("while migrate asset file aspect_ratio: %s", err)
-				time.Sleep(time.Minute)
+				if !waitForMigrationRetry(migrationCtx) {
+					return
+				}
 				continue
 			}
 			break
@@ -237,11 +260,11 @@ func (h *Handler) migrateAssetAspectRatio() {
 	})
 }
 
-func (h *Handler) migratePlaces() {
+func (h *Handler) migratePlaces(migrationCtx context.Context) {
 	// iterative for all assets
 	assetGeos := map[int][]types.Metadata{}
-	for {
-		err := dbx.InQuery(h.db, func(ctx context.Context, tx *sql.Tx) error {
+	for migrationCtx.Err() == nil {
+		err := dbx.InQueryContext(migrationCtx, h.db, func(ctx context.Context, tx *sql.Tx) error {
 			var err error
 			assetGeos, err = asset.GetAllMetadataByCategory(ctx, tx, types.MetadataCategoryGeo)
 			return err
@@ -250,18 +273,23 @@ func (h *Handler) migratePlaces() {
 			break
 		}
 		logrus.Warnf("while listing metadata for migrate asset geo location: %s", err)
-		time.Sleep(time.Minute)
+		if !waitForMigrationRetry(migrationCtx) {
+			return
+		}
 	}
 
-	for {
+	for migrationCtx.Err() == nil {
 		for assetID, ms := range assetGeos {
+			if migrationCtx.Err() != nil {
+				return
+			}
 			place, placeLangs, err := h.parsePlaceFromMetadatas(ms)
 			if err != nil {
 				logrus.Warnf("while migrate asset %d geo location: %s", assetID, err)
 				break
 			}
 			var geoAlbumIDs []int
-			err = dbx.InQuery(h.db, func(ctx context.Context, tx *sql.Tx) error {
+			err = dbx.InQueryContext(migrationCtx, h.db, func(ctx context.Context, tx *sql.Tx) error {
 				// TODO: one metadata update contains multiple assets
 				for _, placeLang := range placeLangs {
 					if placeLang.Lang == "" || placeLang.NameEn == "" || placeLang.Name == "" {
@@ -292,15 +320,17 @@ func (h *Handler) migratePlaces() {
 			break
 		}
 		logrus.Warnf("%d asset geo location migration fail, sleep and try again", len(assetGeos))
-		time.Sleep(time.Minute)
+		if !waitForMigrationRetry(migrationCtx) {
+			return
+		}
 	}
 }
 
-func (h *Handler) migrateScenes() {
+func (h *Handler) migrateScenes(migrationCtx context.Context) {
 	// iterative for all assets
 	assetScenes := map[int][]types.Metadata{}
-	for {
-		err := dbx.InQuery(h.db, func(ctx context.Context, tx *sql.Tx) error {
+	for migrationCtx.Err() == nil {
+		err := dbx.InQueryContext(migrationCtx, h.db, func(ctx context.Context, tx *sql.Tx) error {
 			var err error
 			assetScenes, err = asset.GetAllMetadataByCategory(ctx, tx, types.MetadataCategoryScene)
 			return err
@@ -309,11 +339,16 @@ func (h *Handler) migrateScenes() {
 			break
 		}
 		logrus.Warnf("while listing metadata for migrate asset scene: %s", err)
-		time.Sleep(time.Minute)
+		if !waitForMigrationRetry(migrationCtx) {
+			return
+		}
 	}
-	for {
+	for migrationCtx.Err() == nil {
 		for assetID, ms := range assetScenes {
-			err := dbx.InQuery(h.db, func(ctx context.Context, tx *sql.Tx) error {
+			if migrationCtx.Err() != nil {
+				return
+			}
+			err := dbx.InQueryContext(migrationCtx, h.db, func(ctx context.Context, tx *sql.Tx) error {
 				sceneLabel, sceneProb := h.parseSceneFromMetadatas(ms)
 				if sceneLabel == "" || sceneProb == 0.0 {
 					return nil
@@ -331,14 +366,19 @@ func (h *Handler) migrateScenes() {
 			break
 		}
 		logrus.Warnf("%d asset scene migration fail, sleep and try again", len(assetScenes))
-		time.Sleep(time.Minute)
+		if !waitForMigrationRetry(migrationCtx) {
+			return
+		}
 	}
 }
 
-func (h *Handler) migrateExif() {
-	h.migrateAssets("exif", statementEXIF, func(us map[int]string, assetPaths map[int][]string) {
+func (h *Handler) migrateExif(migrationCtx context.Context) {
+	h.migrateAssets(migrationCtx, "exif", statementEXIF, func(us map[int]string, assetPaths map[int][]string) {
 		assets := map[int]exif.RawTags{}
 		for id, p := range assetPaths {
+			if migrationCtx.Err() != nil {
+				return
+			}
 			_, err := os.Stat(p[0])
 			if err != nil {
 				logrus.Warnf("%s stat got: %s", p[0], err)
@@ -354,8 +394,8 @@ func (h *Handler) migrateExif() {
 			}
 			assets[id] = tags.RawTags
 		}
-		for {
-			if err := dbx.InQuery(h.db, func(ctx context.Context, tx *sql.Tx) error {
+		for migrationCtx.Err() == nil {
+			if err := dbx.InQueryContext(migrationCtx, h.db, func(ctx context.Context, tx *sql.Tx) error {
 				for id, tags := range assets {
 					err := exif.InsertAssetEXIF(ctx, tx, id, tags)
 					if err != nil {
@@ -365,7 +405,9 @@ func (h *Handler) migrateExif() {
 				return nil
 			}); err != nil {
 				logrus.Warnf("while migrate asset exif: %s", err)
-				time.Sleep(time.Minute)
+				if !waitForMigrationRetry(migrationCtx) {
+					return
+				}
 				continue
 			}
 			break
@@ -373,8 +415,8 @@ func (h *Handler) migrateExif() {
 	})
 }
 
-func (h *Handler) cleanupOrphanAssetIDs() {
-	err := dbx.InQuery(h.db, func(ctx context.Context, tx *sql.Tx) error {
+func (h *Handler) cleanupOrphanAssetIDs(migrationCtx context.Context) {
+	err := dbx.InQueryContext(migrationCtx, h.db, func(ctx context.Context, tx *sql.Tx) error {
 		for _, tbl := range assetTables {
 			_, err := tx.ExecContext(ctx, "delete from "+tbl+
 				" where asset_id not in (select id from asset)")

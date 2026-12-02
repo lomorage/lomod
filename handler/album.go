@@ -3,17 +3,16 @@ package handler
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"net/http"
 	"strconv"
 	"time"
 
+	"github.com/gorilla/mux"
 	"github.com/lomorage/lomod/common"
 	"github.com/lomorage/lomod/common/album"
 	"github.com/lomorage/lomod/common/asset"
 	"github.com/lomorage/lomod/common/dbx"
 	"github.com/lomorage/lomod/common/logger"
-	"github.com/gorilla/mux"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -49,7 +48,7 @@ func (h *Handler) createAlbum(w http.ResponseWriter, r *http.Request) {
 
 	a := album.Album{CreateTime: time.Now().Format(common.TimeFormatLomod)}
 	a.LastModifiedTime = a.CreateTime
-	if err := json.NewDecoder(r.Body).Decode(&a); err != nil {
+	if err := common.DecodeJSONBody(w, r, &a); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -76,7 +75,7 @@ func (h *Handler) deleteAlbums(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ids := []int{}
-	if err := json.NewDecoder(r.Body).Decode(&ids); err != nil {
+	if err := common.DecodeJSONBody(w, r, &ids); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -121,7 +120,7 @@ func (h *Handler) updateAlbum(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a := album.Album{}
-	if err := json.NewDecoder(r.Body).Decode(&a); err != nil {
+	if err := common.DecodeJSONBody(w, r, &a); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -146,7 +145,7 @@ func (h *Handler) mergeAlbum(w http.ResponseWriter, r *http.Request) {
 	}
 
 	req := &mergeAlbumRequest{}
-	if err := json.NewDecoder(r.Body).Decode(req); err != nil {
+	if err := common.DecodeJSONBody(w, r, req); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -234,7 +233,7 @@ func (h *Handler) addAssetsInAlbum(w http.ResponseWriter, r *http.Request) {
 
 	aids := []string{}
 	defer r.Body.Close()
-	if err := json.NewDecoder(r.Body).Decode(&aids); err != nil {
+	if err := common.DecodeJSONBody(w, r, &aids); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -282,7 +281,7 @@ func (h *Handler) deleteAssetsFromAlbum(w http.ResponseWriter, r *http.Request) 
 	}
 
 	aids := []string{}
-	if err := json.NewDecoder(r.Body).Decode(&aids); err != nil {
+	if err := common.DecodeJSONBody(w, r, &aids); err != nil {
 		common.WriteError(w, err)
 		return
 	}

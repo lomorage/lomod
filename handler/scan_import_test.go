@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"net/http"
 	"net/url"
 	"os"
@@ -166,7 +165,7 @@ func (ts *mainSuite) masterDayDir(c *C, t time.Time) string {
 }
 
 func dirFileCount(c *C, dir string) int {
-	entries, err := ioutil.ReadDir(dir)
+	entries, err := os.ReadDir(dir)
 	if os.IsNotExist(err) {
 		return 0
 	}
@@ -215,7 +214,7 @@ func (ts *mainSuite) TestScanImportCopyKeepsOriginals(c *C) {
 	}
 
 	// the private copies made on the way in are cleaned up
-	tmpEntries, err := ioutil.ReadDir(common.GetUserTmpDir(ts.aliceHome(c)))
+	tmpEntries, err := os.ReadDir(common.GetUserTmpDir(ts.aliceHome(c)))
 	c.Assert(err, IsNil)
 	for _, e := range tmpEntries {
 		c.Assert(strings.HasPrefix(e.Name(), "import-"), Equals, false, Commentf("leftover %s", e.Name()))

@@ -2,7 +2,6 @@ package lomoframe
 
 import (
 	"encoding/json"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	. "testing"
@@ -39,7 +38,7 @@ func (ts *mainSuite) decodeQRCode(dir string) (*qrinfo, error) {
 }
 
 func (ts *mainSuite) TestBootstrap(c *C) {
-	tmpdir, err := ioutil.TempDir("", "")
+	tmpdir, err := os.MkdirTemp("", "")
 	c.Assert(err, IsNil)
 	defer os.RemoveAll(tmpdir)
 

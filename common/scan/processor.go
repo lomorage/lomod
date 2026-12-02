@@ -2,7 +2,7 @@ package scan
 
 import (
 	"encoding/json"
-	"io/ioutil"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -67,7 +67,7 @@ func FilterFolder(folder *File) {
 // ParseFile is to generate new root folder
 func ParseFile(f string) (*File, error) {
 	rootFolder := &File{}
-	content, err := ioutil.ReadFile(f)
+	content, err := os.ReadFile(f)
 	if err != nil {
 		return nil, err
 	}

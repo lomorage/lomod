@@ -6,7 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -369,7 +369,7 @@ func (ts *mainSuite) testInsertMetadatas(c *C, metas []types.Metadata, force, ok
 		validateStatusCode(c, url, rr, http.StatusOK)
 		return nil
 	}
-	content, err := ioutil.ReadAll(res.Body)
+	content, err := io.ReadAll(res.Body)
 	c.Assert(err, IsNil)
 	return content
 }

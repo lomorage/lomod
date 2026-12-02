@@ -1,7 +1,7 @@
 package net
 
 import (
-	"io/ioutil"
+	"io"
 	"net"
 	snet "net"
 	"net/http"
@@ -182,7 +182,7 @@ func GetPublicIP() (string, error) {
 		return "", err
 	}
 	defer resp.Body.Close()
-	ip, err := ioutil.ReadAll(resp.Body)
+	ip, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return "", err
 	}

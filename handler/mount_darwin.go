@@ -1,7 +1,7 @@
 package handler
 
 import (
-	"io/ioutil"
+	"os"
 	"path/filepath"
 
 	"github.com/lomorage/lomod/common"
@@ -14,7 +14,7 @@ func umount(p string) error {
 }
 
 func listMounts(base string) (map[string]*types.MountDir, error) {
-	fis, err := ioutil.ReadDir(base)
+	fis, err := os.ReadDir(base)
 	if err != nil {
 		return nil, err
 	}

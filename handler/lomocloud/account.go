@@ -3,20 +3,19 @@ package lomocloud
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"net"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/gorilla/mux"
 	"github.com/lomorage/lomod/common"
 	"github.com/lomorage/lomod/common/dbx"
 	"github.com/lomorage/lomod/common/logger"
 	lnet "github.com/lomorage/lomod/common/net"
 	"github.com/lomorage/lomod/common/types"
 	"github.com/lomorage/lomod/common/user"
-	"github.com/gorilla/mux"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -160,7 +159,7 @@ func (h *Handler) createAccountIPMap(w http.ResponseWriter, r *http.Request) {
 	}
 	request := []*types.IPMapRequest{}
 	defer r.Body.Close()
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+	if err := common.DecodeJSONBody(w, r, &request); err != nil {
 		logrus.Errorf("Decode ip mapping request: %v", err)
 		common.WriteError(w, err)
 		return

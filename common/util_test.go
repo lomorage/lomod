@@ -1,7 +1,6 @@
 package common
 
 import (
-	"io/ioutil"
 	"net/http"
 	"os"
 	. "testing"
@@ -29,7 +28,7 @@ func (ts *commonSuite) TestIfMatch(c *C) {
 
 // test empty token for the 1st time
 func (ts *commonSuite) TestAdminTokenEmpty(c *C) {
-	tmpfile, err := ioutil.TempFile("", "")
+	tmpfile, err := os.CreateTemp("", "")
 	c.Assert(err, IsNil)
 	defer tmpfile.Close()
 	defer os.RemoveAll(tmpfile.Name())
@@ -57,7 +56,7 @@ func (ts *commonSuite) TestAdminTokenEmpty(c *C) {
 
 // test given token for the 1st time
 func (ts *commonSuite) TestAdminTokenGiven(c *C) {
-	tmpfile, err := ioutil.TempFile("", "")
+	tmpfile, err := os.CreateTemp("", "")
 	c.Assert(err, IsNil)
 	defer tmpfile.Close()
 	defer os.RemoveAll(tmpfile.Name())

@@ -1,9 +1,9 @@
 package handler
 
 import (
-	"io/ioutil"
 	"log"
 	"net"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -100,7 +100,7 @@ func listMounts(base string) (map[string]*types.MountDir, error) {
 
 	if len(mountDirs) == 0 {
 		/*
-			data, err := ioutil.ReadFile(mountinfo.MountTable)
+			data, err := os.ReadFile(mountinfo.MountTable)
 			if err != nil {
 				logrus.Tracef("read %s: %s", mountinfo.MountTable, err)
 			} else {
@@ -321,7 +321,7 @@ func (h *Handler) checkUserMount(mountDirs map[string]*types.MountDir, username 
 
 func (h *Handler) compareMntUUID(username, baseDir string, curMnt *types.MountDir) error {
 	f := filepath.Join(common.GetUserConfDir(baseDir, username), types.UUIDFilename)
-	contents, err := ioutil.ReadFile(f)
+	contents, err := os.ReadFile(f)
 	if err != nil {
 		logrus.Tracef("error to read mount uuid file: %s", err)
 		return common.ErrInvalidMntSBC

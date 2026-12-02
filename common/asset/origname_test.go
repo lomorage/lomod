@@ -3,7 +3,6 @@ package asset
 import (
 	"context"
 	"database/sql"
-	"io/ioutil"
 	"os"
 	"strings"
 	"testing"
@@ -64,7 +63,7 @@ func TestContentDisposition(t *testing.T) {
 }
 
 func TestSetOrigNames(t *testing.T) {
-	f, err := ioutil.TempFile("", "origname-db")
+	f, err := os.CreateTemp("", "origname-db")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"hash"
 	"io"
-	"io/ioutil"
 	"net/http"
 	"net/http/httptest"
 	"runtime"
@@ -357,16 +356,16 @@ func (ts *mainSuite) getPreviewFileSize(c *C) map[string]int {
 }
 
 func (ts *mainSuite) truncatedPreviews(c *C) {
-	c.Assert(ioutil.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2003/11/23/20031123_1_75_75.jpg", photodir), []byte{}, 0666), IsNil)
-	c.Assert(ioutil.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2013/08/08/20130808_6_75_75.jpg", photodir), []byte{}, 0666), IsNil)
-	c.Assert(ioutil.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2013/07/28/20130728_7_75_75.png", photodir), []byte{}, 0666), IsNil)
-	c.Assert(ioutil.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2013/11/23/20131123_8_75_75.jpg", photodir), []byte{}, 0666), IsNil)
+	c.Assert(os.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2003/11/23/20031123_1_75_75.jpg", photodir), []byte{}, 0666), IsNil)
+	c.Assert(os.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2013/08/08/20130808_6_75_75.jpg", photodir), []byte{}, 0666), IsNil)
+	c.Assert(os.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2013/07/28/20130728_7_75_75.png", photodir), []byte{}, 0666), IsNil)
+	c.Assert(os.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2013/11/23/20131123_8_75_75.jpg", photodir), []byte{}, 0666), IsNil)
 
-	c.Assert(ioutil.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2003/11/23/20031123_1_480_320.jpg", photodir), []byte{}, 0666), IsNil)
-	c.Assert(ioutil.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2013/08/08/20130808_6_480_320.jpg", photodir), []byte{}, 0666), IsNil)
-	c.Assert(ioutil.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2013/07/28/20130728_7_480_320.png", photodir), []byte{}, 0666), IsNil)
-	c.Assert(ioutil.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2013/11/23/20131123_8_480_320.jpg", photodir), []byte{}, 0666), IsNil)
-	c.Assert(ioutil.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2013/08/08/20130808_6_320_0.mp4", photodir), []byte{}, 0666), IsNil)
+	c.Assert(os.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2003/11/23/20031123_1_480_320.jpg", photodir), []byte{}, 0666), IsNil)
+	c.Assert(os.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2013/08/08/20130808_6_480_320.jpg", photodir), []byte{}, 0666), IsNil)
+	c.Assert(os.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2013/07/28/20130728_7_480_320.png", photodir), []byte{}, 0666), IsNil)
+	c.Assert(os.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2013/11/23/20131123_8_480_320.jpg", photodir), []byte{}, 0666), IsNil)
+	c.Assert(os.WriteFile(fmt.Sprintf("%s/alice/Photos/preview/2013/08/08/20130808_6_320_0.mp4", photodir), []byte{}, 0666), IsNil)
 }
 
 func (ts *mainSuite) waitTruncatedPreviews(c *C) {
@@ -395,7 +394,7 @@ func (ts *mainSuite) waitTruncatedPreviews(c *C) {
 }
 
 func (ts *mainSuite) createLivePhotoWithComment(c *C) (string, string) {
-	tmpfile, err := ioutil.TempFile("", "")
+	tmpfile, err := os.CreateTemp("", "")
 	c.Assert(err, IsNil)
 
 	filename := "../cmd/lomod/test/liph/15_2017_09_13.zip"

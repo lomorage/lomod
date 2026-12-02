@@ -181,7 +181,12 @@ func (dt *DBTrace) dbTraceCallback(info sqlite3.TraceInfo) int {
 
 // InQuery runs the function, and on error, rolls back. On success, commits.
 func InQuery(db *sql.DB, fun func(ctx context.Context, tx *sql.Tx) error) error {
-	ctx, cancel := context.WithTimeout(context.Background(), common.DBTimeOut)
+	return InQueryContext(context.Background(), db, fun)
+}
+
+// InQueryContext runs a transaction and stops retrying when the caller cancels.
+func InQueryContext(parent context.Context, db *sql.DB, fun func(ctx context.Context, tx *sql.Tx) error) error {
+	ctx, cancel := context.WithTimeout(parent, common.DBTimeOut)
 	defer cancel()
 
 	for {
@@ -195,12 +200,13 @@ func InQuery(db *sql.DB, fun func(ctx context.Context, tx *sql.Tx) error) error 
 		select {
 		case <-timeout:
 		case <-ctx.Done():
+			return ctx.Err()
 		}
 	}
 }
 
 func runQuery(ctx context.Context, db *sql.DB, fun func(ctx context.Context, tx *sql.Tx) error) error {
-	tx, err := db.Begin()
+	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}

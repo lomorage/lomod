@@ -1,7 +1,7 @@
 package atlomod
 
 import (
-	"io/ioutil"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -41,7 +41,7 @@ func (ts *lomodAPISuite) TestSetBackup(c *C) {
 
 	// validate UUID read from conf folder
 	confDir := common.GetUserConfDir(defaultHomeDir, bob)
-	contents, err := ioutil.ReadFile(filepath.Join(confDir, types.UUIDFilename))
+	contents, err := os.ReadFile(filepath.Join(confDir, types.UUIDFilename))
 	c.Assert(err, IsNil)
 
 	uuid := strings.TrimSpace(string(contents))

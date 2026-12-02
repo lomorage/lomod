@@ -3,16 +3,15 @@ package handler
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"net/http"
 	"strconv"
 
+	"github.com/gorilla/mux"
 	"github.com/lomorage/lomod/common"
 	"github.com/lomorage/lomod/common/dbx"
 	"github.com/lomorage/lomod/common/group"
 	"github.com/lomorage/lomod/common/logger"
 	"github.com/lomorage/lomod/common/user"
-	"github.com/gorilla/mux"
 	"github.com/sirupsen/logrus"
 )
 
@@ -44,7 +43,7 @@ func (h *Handler) createGroupByJSON(w http.ResponseWriter, r *http.Request) {
 
 	defer r.Body.Close()
 	g := &group.Group{}
-	if err := json.NewDecoder(r.Body).Decode(g); err != nil {
+	if err := common.DecodeJSONBody(w, r, g); err != nil {
 		common.WriteError(w, err)
 		return
 	}

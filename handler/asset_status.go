@@ -3,7 +3,6 @@ package handler
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"net/http"
 
 	"github.com/lomorage/lomod/common"
@@ -58,7 +57,7 @@ func (h *Handler) hideAssets(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ids := []string{}
-	if err := json.NewDecoder(r.Body).Decode(&ids); err != nil {
+	if err := common.DecodeJSONBody(w, r, &ids); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -81,7 +80,7 @@ func (h *Handler) unhideAssets(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ids := []string{}
-	if err := json.NewDecoder(r.Body).Decode(&ids); err != nil {
+	if err := common.DecodeJSONBody(w, r, &ids); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -104,7 +103,7 @@ func (h *Handler) setAssetsFavorite(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ids := []string{}
-	if err := json.NewDecoder(r.Body).Decode(&ids); err != nil {
+	if err := common.DecodeJSONBody(w, r, &ids); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -127,7 +126,7 @@ func (h *Handler) unsetAssetsFavorite(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ids := []string{}
-	if err := json.NewDecoder(r.Body).Decode(&ids); err != nil {
+	if err := common.DecodeJSONBody(w, r, &ids); err != nil {
 		common.WriteError(w, err)
 		return
 	}

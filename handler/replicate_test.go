@@ -1,9 +1,8 @@
 package handler
 
 import (
-	"github.com/lomorage/lomod/common/types"
 	"fmt"
-	"io/ioutil"
+	"github.com/lomorage/lomod/common/types"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -38,7 +37,7 @@ func (ts *mainSuite) TestDBReplicate(c *C) {
 
 	// truncate original dbfile and restore from alice or bob
 	for _, name := range []string{ts.alice.Name, ts.bob.Name} {
-		c.Assert(ioutil.WriteFile(dbFilename, []byte{}, common.DefaultFilePermission), IsNil)
+		c.Assert(os.WriteFile(dbFilename, []byte{}, common.DefaultFilePermission), IsNil)
 
 		c.Assert(ts.restore(name), IsNil)
 
@@ -61,7 +60,7 @@ func (ts *mainSuite) TestDBReplicate(c *C) {
 	// wait 1 second to ensure sync are done. Assume sync is pretty fast
 	time.Sleep(time.Second)
 	for _, name := range []string{ts.alice.Name, ts.bob.Name} {
-		c.Assert(ioutil.WriteFile(dbFilename, []byte{}, common.DefaultFilePermission), IsNil)
+		c.Assert(os.WriteFile(dbFilename, []byte{}, common.DefaultFilePermission), IsNil)
 
 		c.Assert(ts.restore(name), IsNil)
 
@@ -77,7 +76,7 @@ func (ts *mainSuite) TestDBReplicate(c *C) {
 	// wait 1 second to ensure sync are done. Assume sync is pretty fast
 	time.Sleep(time.Second)
 	for _, name := range []string{ts.alice.Name, ts.bob.Name} {
-		c.Assert(ioutil.WriteFile(dbFilename, []byte{}, common.DefaultFilePermission), IsNil)
+		c.Assert(os.WriteFile(dbFilename, []byte{}, common.DefaultFilePermission), IsNil)
 
 		c.Assert(ts.restore(name), IsNil)
 		ts.assetGet(c, "/asset/3?token="+ts.token, sha)
@@ -148,11 +147,11 @@ func (ts *mainSuite) TestDBRestoreFail(c *C) {
 	// Restore failure, such as removing wal folder should not impact current DB
 	name := ts.alice.Name
 	genDir := filepath.Join(common.GetUserBackupDBDir(filepath.Join(photodir, name)), "generations")
-	fis, err := ioutil.ReadDir(genDir)
+	fis, err := os.ReadDir(genDir)
 	c.Assert(err, IsNil)
 	c.Assert(len(fis), Equals, 1, Commentf("%v", fis))
 	walDir := filepath.Join(filepath.Join(genDir, fis[0].Name()), "wal")
-	wals, err := ioutil.ReadDir(walDir)
+	wals, err := os.ReadDir(walDir)
 	c.Assert(err, IsNil)
 	c.Assert(len(wals) > 0, Equals, true, Commentf("%v", wals))
 

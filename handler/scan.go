@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"net/http"
 	"net/url"
 	"os"
@@ -20,6 +19,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/gorilla/mux"
 	"github.com/lomorage/lomod/common"
 	"github.com/lomorage/lomod/common/album"
 	"github.com/lomorage/lomod/common/asset"
@@ -29,7 +29,6 @@ import (
 	"github.com/lomorage/lomod/common/scan"
 	"github.com/lomorage/lomod/common/types"
 	"github.com/lomorage/lomod/common/user"
-	"github.com/gorilla/mux"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -339,7 +338,7 @@ func browseRoots() []string {
 
 // browseDir lists the immediate subdirectories of a path (default:
 // MountDir), for a folder-picker UI to navigate before kicking off a full
-// recursive /assets/scan -- deliberately a cheap, single-level ioutil.ReadDir
+// recursive /assets/scan -- deliberately a cheap, single-level os.ReadDir
 // rather than reusing scan's own tree walk, which hashes every file and
 // generates previews and would be far too expensive just to browse.
 func (h *Handler) browseDir(w http.ResponseWriter, r *http.Request) {
@@ -366,7 +365,7 @@ func (h *Handler) browseDir(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	entries, err := ioutil.ReadDir(path)
+	entries, err := os.ReadDir(path)
 	if err != nil {
 		common.WriteError(w, err)
 		return
@@ -755,14 +754,15 @@ func (h *Handler) scanImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	const maxScanImportBodyBytes = 32 << 20
 	importRequestFile := h.getImportFilepath(name)
 	buf := &bytes.Buffer{}
 	defer r.Body.Close()
-	if _, err := io.Copy(buf, r.Body); err != nil {
+	if _, err := io.Copy(buf, http.MaxBytesReader(w, r.Body, maxScanImportBodyBytes)); err != nil {
 		common.WriteError(w, err)
 		return
 	}
-	if err := ioutil.WriteFile(importRequestFile, buf.Bytes(), h.conf.FilePerm); err != nil {
+	if err := os.WriteFile(importRequestFile, buf.Bytes(), h.conf.FilePerm); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -815,7 +815,7 @@ func (h *Handler) scanImport(w http.ResponseWriter, r *http.Request) {
 
 	// same log file scan-and-import writes, keyed by the scanned root folder,
 	// so /assets/scan/log shows this import rather than a stale earlier one
-	var logFile io.Writer = ioutil.Discard
+	var logFile io.Writer = io.Discard
 	lf, err := common.BackupAndCreate(common.GetScanImportLogFilename(h.conf.LogDir, importRequest.Path()), true)
 	if err != nil {
 		logrus.Warnf("create scan import log: %v", err)

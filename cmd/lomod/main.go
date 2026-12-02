@@ -3,9 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
-	"io/ioutil"
 	"net"
-	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -334,7 +332,7 @@ func initDirs(ctx *cli.Context, config *handler.Config) error {
 			config.SambaConf = filepath.Join(
 				common.GetConfDir(config.BaseDir), config.SambaConf)
 		}
-		data, err := ioutil.ReadFile(config.SambaConf)
+		data, err := os.ReadFile(config.SambaConf)
 		if err != nil {
 			return err
 		}
@@ -416,7 +414,8 @@ func bootService(ctx *cli.Context) error {
 				}
 			}()
 	*/
-	return http.ListenAndServe(fmt.Sprintf(":%d", config.ListenPort), h.Router)
+	srv := common.NewHTTPServer(fmt.Sprintf(":%d", config.ListenPort), h.Router)
+	return srv.ListenAndServe()
 }
 
 // resolveMountDir returns the directory lomod scans for storage locations (GET /mount).

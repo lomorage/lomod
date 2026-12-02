@@ -1,7 +1,6 @@
 package scan
 
 import (
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -29,10 +28,10 @@ func TestScanSuite(t *T) {
 }
 
 func copyTestFile(c *C, src, dst string) {
-	content, err := ioutil.ReadFile(filepath.Join(testMediaDir, src))
+	content, err := os.ReadFile(filepath.Join(testMediaDir, src))
 	c.Assert(err, IsNil)
 	c.Assert(os.MkdirAll(filepath.Dir(dst), 0755), IsNil)
-	c.Assert(ioutil.WriteFile(dst, content, 0644), IsNil)
+	c.Assert(os.WriteFile(dst, content, 0644), IsNil)
 }
 
 // SetUpTest creates:
@@ -52,16 +51,16 @@ func (ts *scanSuite) SetUpTest(c *C) {
 	hidden, err := common.MkHideDir(filepath.Join(ts.root, ".hidden"), 0755)
 	c.Assert(err, IsNil)
 	copyTestFile(c, "img/5_2003_11_23.jpg", filepath.Join(hidden, "h.jpg"))
-	c.Assert(ioutil.WriteFile(filepath.Join(ts.root, "notes.txt"), []byte("not media"), 0644), IsNil)
+	c.Assert(os.WriteFile(filepath.Join(ts.root, "notes.txt"), []byte("not media"), 0644), IsNil)
 
 	bad := filepath.Join(ts.root, "bad")
 	c.Assert(os.MkdirAll(bad, 0755), IsNil)
 	var webp []byte
-	c.Assert(ioutil.WriteFile(filepath.Join(bad, "zero.jpg"), nil, 0644), IsNil)
-	c.Assert(ioutil.WriteFile(filepath.Join(bad, "fake.jpg"), []byte("hello-world"), 0644), IsNil)
-	webp, err = ioutil.ReadFile(filepath.Join(testMediaDir, "img/11_2014_01_21.webp"))
+	c.Assert(os.WriteFile(filepath.Join(bad, "zero.jpg"), nil, 0644), IsNil)
+	c.Assert(os.WriteFile(filepath.Join(bad, "fake.jpg"), []byte("hello-world"), 0644), IsNil)
+	webp, err = os.ReadFile(filepath.Join(testMediaDir, "img/11_2014_01_21.webp"))
 	c.Assert(err, IsNil)
-	c.Assert(ioutil.WriteFile(filepath.Join(bad, "truncated.webp"), webp[:10], 0644), IsNil)
+	c.Assert(os.WriteFile(filepath.Join(bad, "truncated.webp"), webp[:10], 0644), IsNil)
 }
 
 // scan runs a full scan and returns the tree and the stats.

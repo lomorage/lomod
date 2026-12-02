@@ -2,7 +2,6 @@ package common
 
 import (
 	"encoding/json"
-	"io/ioutil"
 	"os"
 
 	"github.com/sirupsen/logrus"
@@ -22,7 +21,7 @@ func LoadAndSaveAdminToken(filename, adminToken string, filePerm os.FileMode) (s
 			return "", err
 		}
 	} else {
-		data, err := ioutil.ReadFile(filename)
+		data, err := os.ReadFile(filename)
 		if err != nil {
 			return "", err
 		}
@@ -50,5 +49,5 @@ func LoadAndSaveAdminToken(filename, adminToken string, filePerm os.FileMode) (s
 		logrus.Warnf("Can not marshall %v, and unable to save", *ac)
 		return adminToken, nil
 	}
-	return adminToken, ioutil.WriteFile(filename, data, filePerm)
+	return adminToken, os.WriteFile(filename, data, filePerm)
 }

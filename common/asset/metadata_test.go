@@ -3,7 +3,6 @@ package asset
 import (
 	"context"
 	"database/sql"
-	"io/ioutil"
 	"os"
 	. "testing"
 	"time"
@@ -45,7 +44,7 @@ func TestMetadataSuite(t *T) {
 }
 
 func (hs *metadataSuite) SetUpTest(c *C) {
-	f, err := ioutil.TempFile("", "")
+	f, err := os.CreateTemp("", "")
 	c.Assert(err, IsNil)
 	c.Assert(f.Close(), IsNil)
 

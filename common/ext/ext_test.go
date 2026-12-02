@@ -1,7 +1,6 @@
 package ext
 
 import (
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"testing"
@@ -91,14 +90,14 @@ func TestAvifChromecastMIMEType(t *testing.T) {
 }
 
 func TestIsMediaFileMatchAvif(t *testing.T) {
-	sample, err := ioutil.ReadFile(filepath.Join("testdata", "sample.avif"))
+	sample, err := os.ReadFile(filepath.Join("testdata", "sample.avif"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
 
 	good := filepath.Join(dir, "good.avif")
-	if err := ioutil.WriteFile(good, sample, 0644); err != nil {
+	if err := os.WriteFile(good, sample, 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err := IsMediaFileMatch(good); err != nil {
@@ -107,7 +106,7 @@ func TestIsMediaFileMatchAvif(t *testing.T) {
 
 	// the extension lies: a jpeg renamed .avif must be reported, as for every other format
 	bad := filepath.Join(dir, "bad.avif")
-	if err := ioutil.WriteFile(bad, []byte("\xff\xd8\xff\xe0 not an avif at all"), 0644); err != nil {
+	if err := os.WriteFile(bad, []byte("\xff\xd8\xff\xe0 not an avif at all"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err := IsMediaFileMatch(bad); err == nil {
@@ -116,11 +115,11 @@ func TestIsMediaFileMatchAvif(t *testing.T) {
 
 	// a HEIC renamed .avif: ISO-BMFF, but not an AVIF brand
 	heic := filepath.Join(dir, "heic.avif")
-	src, err := ioutil.ReadFile(filepath.Join("..", "..", "cmd", "lomod", "test", "img", "12_2014_01_21.heic"))
+	src, err := os.ReadFile(filepath.Join("..", "..", "cmd", "lomod", "test", "img", "12_2014_01_21.heic"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := ioutil.WriteFile(heic, src, 0644); err != nil {
+	if err := os.WriteFile(heic, src, 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err := IsMediaFileMatch(heic); err == nil {
@@ -144,7 +143,7 @@ func TestIsMediaFileMatchAvif(t *testing.T) {
 		t.Fatalf("ftyp box is %d bytes, too short to exercise the long-header case", len(box))
 	}
 	long := filepath.Join(dir, "long-ftyp.avif")
-	if err := ioutil.WriteFile(long, append(box, make([]byte, 64)...), 0644); err != nil {
+	if err := os.WriteFile(long, append(box, make([]byte, 64)...), 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err := IsMediaFileMatch(long); err != nil {
@@ -153,7 +152,7 @@ func TestIsMediaFileMatchAvif(t *testing.T) {
 
 	// a truncated file is rejected, not treated as AVIF
 	short := filepath.Join(dir, "short.avif")
-	if err := ioutil.WriteFile(short, sample[:8], 0644); err != nil {
+	if err := os.WriteFile(short, sample[:8], 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err := IsMediaFileMatch(short); err == nil {

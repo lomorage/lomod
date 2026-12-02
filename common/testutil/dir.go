@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"io/ioutil"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,15 +12,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/lomorage/lomod/common"
 	"github.com/kr/pretty"
+	"github.com/lomorage/lomod/common"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
 
 // ValidateFilesInDir validate number of files in one directory.
 func ValidateFilesInDir(p string, numFiles int, dir bool) error {
-	fis, err := ioutil.ReadDir(p)
+	fis, err := os.ReadDir(p)
 	if err != nil {
 		return err
 	}
@@ -127,9 +126,9 @@ func CompareDirsByTreeCmd(dir, filename string) error {
 	}
 
 	// write to temp file for backup
-	ioutil.WriteFile("/tmp/test.txt", content, 0755)
+	os.WriteFile("/tmp/test.txt", content, 0755)
 
-	expectContent, err := ioutil.ReadFile(filename)
+	expectContent, err := os.ReadFile(filename)
 	if err != nil {
 		return err
 	}

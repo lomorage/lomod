@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
@@ -125,5 +124,5 @@ func bootService(ctx *cli.Context) error {
 
 	logrus.Printf("Start serving at ::%d", config.Port)
 
-	return http.ListenAndServe(fmt.Sprintf(":%d", config.Port), h.CreateRouter())
+	return common.NewHTTPServer(fmt.Sprintf(":%d", config.Port), h.CreateRouter()).ListenAndServe()
 }

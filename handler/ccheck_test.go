@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -87,7 +87,7 @@ func (ts *mainSuite) TestInconsistentCheckGeneral(c *C) {
 	filename = photodir + "/alice/Photos/master/2013/07/28/20130728_7.png"
 	f, err = os.Create(filename)
 	c.Assert(err, IsNil)
-	data, err := ioutil.ReadFile(photodir + "/alice/Photos/master/2013/08/08/20130808_6.mp4")
+	data, err := os.ReadFile(photodir + "/alice/Photos/master/2013/08/08/20130808_6.mp4")
 	c.Assert(err, IsNil)
 	_, err = f.Write(data)
 	c.Assert(err, IsNil)
@@ -240,7 +240,7 @@ func (ts *mainSuite) TestInconsistentCheckLivephoto2(c *C) {
 	filename := photodir + "/alice/Photos/master/2013/11/23/20131123_1_image.jpg"
 	f, err := os.Create(filename)
 	c.Assert(err, IsNil)
-	data, err := ioutil.ReadFile(photodir + "/alice/Photos/master/2013/11/23/20131123_2_image.heic")
+	data, err := os.ReadFile(photodir + "/alice/Photos/master/2013/11/23/20131123_2_image.heic")
 	c.Assert(err, IsNil)
 	_, err = f.Write(data)
 	c.Assert(err, IsNil)
@@ -379,7 +379,7 @@ func (ts *mainSuite) startCCheck(c *C) {
 	// Check the status code is what we expect.
 	res := rr.Result()
 	defer res.Body.Close()
-	content, _ := ioutil.ReadAll(res.Body)
+	content, _ := io.ReadAll(res.Body)
 	c.Assert(res.StatusCode, Equals, http.StatusOK, Commentf("%s", string(content)))
 }
 
@@ -398,7 +398,7 @@ func (ts *mainSuite) getCCheck(c *C) string {
 		defer res.Body.Close()
 		// Check the status code is what we expect.
 		if res.StatusCode == http.StatusOK {
-			data, err := ioutil.ReadAll(res.Body)
+			data, err := io.ReadAll(res.Body)
 			c.Assert(err, IsNil)
 			return string(data)
 		}

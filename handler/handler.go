@@ -16,6 +16,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/google/gops/agent"
+	"github.com/gorilla/mux"
+	"github.com/leslie-wang/govips/pkg/vips"
 	"github.com/lomorage/lomod/common"
 	"github.com/lomorage/lomod/common/asset"
 	"github.com/lomorage/lomod/common/check"
@@ -27,9 +30,6 @@ import (
 	"github.com/lomorage/lomod/common/security/cert"
 	"github.com/lomorage/lomod/common/types"
 	"github.com/lomorage/lomod/common/user"
-	"github.com/google/gops/agent"
-	"github.com/gorilla/mux"
-	"github.com/leslie-wang/govips/pkg/vips"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 	"golang.org/x/crypto/acme"
@@ -114,6 +114,8 @@ type Handler struct {
 	previewDims      []types.Dimension
 	previewVideoDims []types.Dimension
 	gCtx             context.Context
+	stopMigration    context.CancelFunc
+	migrationDone    chan struct{}
 
 	// maintenance
 	mu                 *sync.Mutex
@@ -396,8 +398,8 @@ func NewHandler(ctx context.Context, c *Config) (*Handler, error) {
 
 	//go h.startTunnel(port)
 
-	h.fixBadAssetSize()
-	h.fixBadAssetAspectRatio()
+	h.fixBadAssetSize(ctx)
+	h.fixBadAssetAspectRatio(ctx)
 
 	if h.conf.UseMemdb {
 		if err := h.openMemDB(); err != nil {
@@ -449,7 +451,13 @@ func NewHandler(ctx context.Context, c *Config) (*Handler, error) {
 	// TODO: disable auto start chromecast because not sure if user like to auto play
 	// go h.startChromecast()
 
-	go h.migrate()
+	migrationCtx, stopMigration := context.WithCancel(h.gCtx)
+	h.stopMigration = stopMigration
+	h.migrationDone = make(chan struct{})
+	go func() {
+		defer close(h.migrationDone)
+		h.migrate(migrationCtx)
+	}()
 
 	if h.conf.ReplicaDuration != time.Duration(0) {
 		go h.replicateLoop(h.gCtx, h.conf.DbFilename, h.conf.ReplicaDuration)
@@ -491,6 +499,10 @@ func (h *Handler) openMemDB() error {
 
 // Close closes handler.
 func (h *Handler) Close() error {
+	if h.stopMigration != nil {
+		h.stopMigration()
+		<-h.migrationDone
+	}
 	vips.Shutdown()
 	for _, f := range []*logger.RotateFileHook{h.accessFile, h.logFile, h.backupFile, h.checkFile} {
 		if f != nil {
@@ -534,11 +546,8 @@ func (h *Handler) StartHTTPSListener() error {
 			acme.ALPNProto, // enable tls-alpn ACME challenges
 		},
 	}
-	httpsSrv := &http.Server{
-		Handler:   h.Router,
-		Addr:      ":" + strconv.Itoa(h.conf.ListenPortHTTPS),
-		TLSConfig: tc,
-	}
+	httpsSrv := common.NewHTTPServer(":"+strconv.Itoa(h.conf.ListenPortHTTPS), h.Router)
+	httpsSrv.TLSConfig = tc
 
 	return httpsSrv.ListenAndServeTLS("", "")
 }
@@ -555,8 +564,8 @@ func (h *Handler) StartWebdevListener() {
 		LockSystem: webdav.NewMemLS(),
 	}
 
-	http.HandleFunc("/", s.ServeHTTP)
-	if err := http.ListenAndServe(":"+strconv.Itoa(h.conf.ListenPortWebdev), s); err != nil {
+	srv := common.NewHTTPServer(":"+strconv.Itoa(h.conf.ListenPortWebdev), s)
+	if err := srv.ListenAndServe(); err != nil {
 		logrus.Warnf("webdev serve: %s", err)
 	}
 }

@@ -3,14 +3,14 @@ package common
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"net/http"
 	"strconv"
 	"strings"
 
-	"github.com/pkg/errors"
+	pkgerrors "github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
 
@@ -39,7 +39,14 @@ func WriteBody(w http.ResponseWriter, v interface{}) {
 func WriteError(w http.ResponseWriter, err error, args ...interface{}) {
 	retErr := err
 	if len(args) > 0 {
-		retErr = errors.Wrapf(err, "%v", args)
+		retErr = pkgerrors.Wrapf(err, "%v", args)
+	}
+	var tooLarge *http.MaxBytesError
+	if errors.As(retErr, &tooLarge) {
+		const response = `{"id": "0", "text": "request body too large"}`
+		w.Header().Set("Content-Length", strconv.Itoa(len(response)+1))
+		http.Error(w, response, http.StatusRequestEntityTooLarge)
+		return
 	}
 	logrus.Errorf("http reply: %s", retErr)
 
@@ -59,7 +66,7 @@ func WriteError(w http.ResponseWriter, err error, args ...interface{}) {
 // MakeStatusError returns an appropriate error created from the HTTP response.
 func MakeStatusError(body io.ReadCloser) error {
 	defer body.Close()
-	content, err := ioutil.ReadAll(body)
+	content, err := io.ReadAll(body)
 	if err != nil {
 		return err
 	}

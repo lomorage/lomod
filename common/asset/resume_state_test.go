@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"testing"
@@ -34,7 +33,7 @@ func sha1Hex(b []byte) string {
 func uploadPiece(t *testing.T, home, finalSHA string, piece []byte, currSize int64, currSHA string) (string, error) {
 	t.Helper()
 	lsa := &types.LastSavedAsset{FinalSHA: finalSHA, CurrSize: currSize, CurrSHA: currSHA}
-	return SaveAsset(home, lsa, ioutil.NopCloser(bytes.NewReader(piece)), sha1.New(), 0755, 0644)
+	return SaveAsset(home, lsa, io.NopCloser(bytes.NewReader(piece)), sha1.New(), 0755, 0644)
 }
 
 // head reports the partial upload the way HEAD does.
@@ -79,7 +78,7 @@ func TestUploadInPiecesUsesSavedState(t *testing.T) {
 			if err != nil {
 				t.Fatalf("last piece: %v", err)
 			}
-			got, _ := ioutil.ReadFile(name)
+			got, _ := os.ReadFile(name)
 			if !bytes.Equal(got, data) {
 				t.Fatal("assembled file differs from the original")
 			}
@@ -203,7 +202,7 @@ func TestInterruptedUploadKeepsState(t *testing.T) {
 	cut := 700*1024 + 17
 
 	lsa := &types.LastSavedAsset{FinalSHA: final}
-	body := ioutil.NopCloser(&failingReader{r: bytes.NewReader(data), n: cut, err: errors.New("connection reset")})
+	body := io.NopCloser(&failingReader{r: bytes.NewReader(data), n: cut, err: errors.New("connection reset")})
 	if _, err := SaveAsset(home, lsa, body, sha1.New(), 0755, 0644); err == nil {
 		t.Fatal("interrupted upload reported success")
 	}
@@ -227,12 +226,12 @@ func TestUnusableStateFallsBackToHashingTheFile(t *testing.T) {
 			}
 		},
 		"corrupt": func(t *testing.T, stateFile string) {
-			if err := ioutil.WriteFile(stateFile, []byte("{not json"), 0600); err != nil {
+			if err := os.WriteFile(stateFile, []byte("{not json"), 0600); err != nil {
 				t.Fatal(err)
 			}
 		},
 		"other size": func(t *testing.T, stateFile string) {
-			if err := ioutil.WriteFile(stateFile, []byte(`{"size":5,"sha1":""}`), 0600); err != nil {
+			if err := os.WriteFile(stateFile, []byte(`{"size":5,"sha1":""}`), 0600); err != nil {
 				t.Fatal(err)
 			}
 		},
@@ -284,7 +283,7 @@ func TestNewUploadDiscardsOldState(t *testing.T) {
 	if stateExists(home, final) {
 		t.Fatal("stale resume state left after a full upload")
 	}
-	entries, _ := ioutil.ReadDir(filepath.Dir(getCachedFilename(home, final)))
+	entries, _ := os.ReadDir(filepath.Dir(getCachedFilename(home, final)))
 	for _, e := range entries {
 		if filepath.Ext(e.Name()) == ".tmp" {
 			t.Fatalf("temp state file left: %s", e.Name())

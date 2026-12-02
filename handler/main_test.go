@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -20,6 +19,7 @@ import (
 
 	. "gopkg.in/check.v1"
 
+	"github.com/leslie-wang/govips/pkg/vips"
 	"github.com/lomorage/lomod/common"
 	"github.com/lomorage/lomod/common/check"
 	"github.com/lomorage/lomod/common/cmd"
@@ -29,7 +29,6 @@ import (
 	"github.com/lomorage/lomod/common/types"
 	"github.com/lomorage/lomod/common/user"
 	"github.com/lomorage/lomod/migrations/sqls/lomod"
-	"github.com/leslie-wang/govips/pkg/vips"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -45,10 +44,7 @@ type mainSuite struct {
 }
 
 const (
-	mntdir                = "/tmp"
 	testUserDir           = "test-basedir"
-	photodir              = "/tmp/usbdisk1"
-	backupdir             = "/tmp/backup1"
 	mdnsName              = "test--123456789"
 	mdnsService           = "test--xxxx.tcp"
 	mdnsDomain            = "local."
@@ -59,6 +55,9 @@ const (
 )
 
 var (
+	mntdir       = "/tmp"
+	photodir     = "/tmp/usbdisk1"
+	backupdir    = "/tmp/backup1"
 	invalidToken = common.ErrResponse{ID: "4", Text: common.ErrInvalidToken.Error()}
 )
 
@@ -69,6 +68,11 @@ func TestMainSuite(t *T) {
 }
 
 func (ts *mainSuite) SetUpSuite(c *C) {
+	if runtime.GOOS == "windows" {
+		mntdir = c.MkDir()
+		photodir = filepath.Join(mntdir, "usbdisk1")
+		backupdir = filepath.Join(mntdir, "backup1")
+	}
 	testMnt = &map[string]*types.MountDir{
 		photodir:  {Type: types.MountLocal, Dir: photodir},
 		backupdir: {Type: types.MountLocal, Dir: backupdir},
@@ -265,7 +269,7 @@ func validateStatusCode(c *C, url string, rr *httptest.ResponseRecorder, expecte
 	res := rr.Result()
 	defer res.Body.Close()
 	if res.StatusCode != expectedStatusCode {
-		data, _ := ioutil.ReadAll(res.Body)
+		data, _ := io.ReadAll(res.Body)
 		c.Fatalf("%s expect %d, got %d(%s)", url, expectedStatusCode, res.StatusCode, string(data))
 	}
 }
@@ -303,7 +307,7 @@ func (ts *mainSuite) requestWithMethodBody(c *C, url, method string, status int,
 	r, err := ts.request(url, method, status, body, expectHeaders)
 	c.Assert(err, IsNil)
 	defer r.Close()
-	content, err := ioutil.ReadAll(r)
+	content, err := io.ReadAll(r)
 	c.Assert(err, IsNil)
 	json.Unmarshal(content, result)
 	if expect != nil {
@@ -322,7 +326,7 @@ func (ts *mainSuite) request(url, method string, expectStatus int, body io.Reade
 	res := rr.Result()
 	if res.StatusCode != expectStatus {
 		defer res.Body.Close()
-		data, _ := ioutil.ReadAll(res.Body)
+		data, _ := io.ReadAll(res.Body)
 		return nil, errors.Errorf("%s got %d(%s)", url, res.StatusCode, string(data))
 	}
 
@@ -349,7 +353,7 @@ func (ts *mainSuite) TestAdminToken(c *C) {
 	res := rr.Result()
 	defer res.Body.Close()
 	c.Assert(res.StatusCode, Equals, http.StatusUnauthorized)
-	data, err := ioutil.ReadAll(res.Body)
+	data, err := io.ReadAll(res.Body)
 	c.Assert(err, IsNil)
 	c.Assert(string(data), Equals, `{"id": "29", "text": "Invalid admin token"}
 `)

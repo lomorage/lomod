@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha1"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gorilla/mux"
 	"github.com/lomorage/lomod/common"
 	"github.com/lomorage/lomod/common/album"
 	"github.com/lomorage/lomod/common/asset"
@@ -28,7 +28,6 @@ import (
 	"github.com/lomorage/lomod/common/share"
 	"github.com/lomorage/lomod/common/types"
 	"github.com/lomorage/lomod/common/user"
-	"github.com/gorilla/mux"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -906,7 +905,7 @@ func (h *Handler) deleteAssetByJSON(w http.ResponseWriter, r *http.Request) {
 	}
 
 	dr := &types.DeleteAssetItems{}
-	if err := json.NewDecoder(r.Body).Decode(dr); err != nil {
+	if err := common.DecodeJSONBody(w, r, dr); err != nil {
 		common.WriteError(w, err)
 		return
 	}

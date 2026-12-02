@@ -2,7 +2,6 @@ package cert
 
 import (
 	"fmt"
-	"io/ioutil"
 	"os"
 	"strings"
 	. "testing"
@@ -31,7 +30,7 @@ func (cs *certSuite) TestCertBasic(c *C) {
 	c.Assert(cert.private, NotNil)
 	c.Assert(len(cert.certBytes) > 300, Equals, true, Commentf("%d", len(cert.certBytes)))
 
-	certFile, err := ioutil.TempFile("", "cert-")
+	certFile, err := os.CreateTemp("", "cert-")
 	c.Assert(err, IsNil)
 	defer certFile.Close()
 	defer os.Remove(certFile.Name())
@@ -40,7 +39,7 @@ func (cs *certSuite) TestCertBasic(c *C) {
 	_, err = certFile.Seek(0, 0) // we re-use this fd later
 	c.Assert(err, IsNil)
 
-	keyFile, err := ioutil.TempFile("", "key-")
+	keyFile, err := os.CreateTemp("", "key-")
 	c.Assert(err, IsNil)
 	defer keyFile.Close()
 	defer os.Remove(keyFile.Name())
@@ -69,13 +68,13 @@ func (cs *certSuite) TestCertCA(c *C) {
 	c.Assert(cert.GenerateCert(false), IsNil)
 	c.Assert(cert.certificate.CheckSignatureFrom(ca.certificate), IsNil)
 
-	caFile, err := ioutil.TempFile("", "cert-")
+	caFile, err := os.CreateTemp("", "cert-")
 	c.Assert(err, IsNil)
 	defer os.Remove(caFile.Name())
 	c.Assert(ca.WriteCert(caFile), IsNil)
 	caFile.Close()
 
-	certFile, err := ioutil.TempFile("", "cert-")
+	certFile, err := os.CreateTemp("", "cert-")
 	c.Assert(err, IsNil)
 	defer os.Remove(caFile.Name())
 	c.Assert(ca.WriteCert(certFile), IsNil)
@@ -95,17 +94,17 @@ func (cs *certSuite) TestFromFiles(c *C) {
 	cert := &Cert{CA: ca}
 	c.Assert(cert.GenerateCert(false), IsNil)
 
-	cafile, err := ioutil.TempFile("", "ca-")
+	cafile, err := os.CreateTemp("", "ca-")
 	c.Assert(err, IsNil)
 	c.Assert(ca.WriteCert(cafile), IsNil)
 	cafile.Close()
 
-	certfile, err := ioutil.TempFile("", "cert-")
+	certfile, err := os.CreateTemp("", "cert-")
 	c.Assert(err, IsNil)
 	c.Assert(cert.WriteCert(certfile), IsNil)
 	certfile.Close()
 
-	keyfile, err := ioutil.TempFile("", "key-")
+	keyfile, err := os.CreateTemp("", "key-")
 	c.Assert(err, IsNil)
 	c.Assert(cert.WriteKey(keyfile), IsNil)
 	keyfile.Close()

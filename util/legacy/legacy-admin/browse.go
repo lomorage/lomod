@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/json"
-	"io/ioutil"
 	"net/http"
 	"os"
 	"path"
@@ -67,7 +66,7 @@ func (b *browseHandler) handleFileGet(w http.ResponseWriter, r *http.Request, fi
 }
 
 func (b *browseHandler) handleDirGet(w http.ResponseWriter, dir string) {
-	fileinfos, err := ioutil.ReadDir(dir)
+	fileinfos, err := os.ReadDir(dir)
 	if err != nil {
 		common.WriteError(w, err)
 		return
@@ -108,7 +107,7 @@ func (b *browseHandler) handleDirGet(w http.ResponseWriter, dir string) {
 	w.Write(resp)
 }
 
-func isHidden(file os.FileInfo) bool {
+func isHidden(file interface{ Name() string }) bool {
 	return file.Name()[0:1] == "."
 }
 

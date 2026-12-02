@@ -8,7 +8,6 @@ import (
 	"crypto/x509/pkix"
 	"encoding/pem"
 	"io"
-	"io/ioutil"
 	"math/big"
 	"net"
 	"os"
@@ -175,7 +174,7 @@ func FromFiles(cacert, certfile, keyfile string) (*Cert, error) {
 // ReadCert reads from a reader and returns a *Cert. Note that the private key
 // must still be read for most *Cert operations to be useful.
 func ReadCert(reader io.Reader, ca *Cert) (*Cert, error) {
-	content, err := ioutil.ReadAll(reader)
+	content, err := io.ReadAll(reader)
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +203,7 @@ func ParseCert(content []byte, ca *Cert) (*Cert, error) {
 
 // ReadKey reads the private key in from the reader. The public key is computed from that.
 func (c *Cert) ReadKey(reader io.Reader) error {
-	content, err := ioutil.ReadAll(reader)
+	content, err := io.ReadAll(reader)
 	if err != nil {
 		return err
 	}

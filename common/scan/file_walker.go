@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/leslie-wang/times"
 	"github.com/lomorage/lomod/common"
 	"github.com/lomorage/lomod/common/exif"
 	"github.com/lomorage/lomod/common/ext"
-	"github.com/leslie-wang/times"
 	"github.com/pkg/errors"
 )
 
@@ -217,6 +217,25 @@ func (f *File) Update() (bool, *time.Time, *time.Time) {
 
 // ReadDir function can return list of files for given folder path
 type ReadDir func(dirname string) ([]os.FileInfo, error)
+
+func readDirFileInfos(dirname string) ([]os.FileInfo, error) {
+	entries, err := os.ReadDir(dirname)
+	if err != nil {
+		return nil, err
+	}
+	infos := make([]os.FileInfo, 0, len(entries))
+	for _, entry := range entries {
+		info, err := entry.Info()
+		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return nil, err
+		}
+		infos = append(infos, info)
+	}
+	return infos, nil
+}
 
 func ignoringReadDir(ignoredFolders map[string]struct{}, originalReadDir ReadDir) ReadDir {
 	return func(path string) ([]os.FileInfo, error) {

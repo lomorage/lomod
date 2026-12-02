@@ -19,7 +19,6 @@ import (
 
 	"archive/zip"
 	"crypto/sha256"
-	"io/ioutil"
 
 	"time"
 
@@ -181,7 +180,7 @@ func bootService(ctx *cli.Context) error {
 
 	tempRoot := ctx.String("backup-dir")
 	if tempRoot == "" {
-		tempRoot, err = ioutil.TempDir("", "lomod-temp")
+		tempRoot, err = os.MkdirTemp("", "lomod-temp")
 		if err != nil {
 			return err
 		}
@@ -223,7 +222,7 @@ func bootService(ctx *cli.Context) error {
 		fmt.Println("upgrade fail:", upgradeErr)
 		os.RemoveAll(tempUncompress)
 	} else if versionFile := ctx.String("version-file"); versionFile != "" {
-		if err := ioutil.WriteFile(versionFile, []byte(p.Version), 0644); err != nil {
+		if err := os.WriteFile(versionFile, []byte(p.Version), 0644); err != nil {
 			fmt.Println("write version file fail...", err)
 		}
 	}
@@ -282,7 +281,7 @@ func downloadReleaseMeta(url, platformKey string) (*platform, error) {
 }
 
 func downloadReleaseBin(url, expectedSHA, tmpdir string) (name string, err error) {
-	tmpfile, err := ioutil.TempFile(tmpdir, "")
+	tmpfile, err := os.CreateTemp(tmpdir, "")
 	if err != nil {
 		return "", err
 	}

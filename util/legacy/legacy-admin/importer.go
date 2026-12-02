@@ -3,8 +3,8 @@ package main
 import (
 	"database/sql"
 	"fmt"
-	"io/ioutil"
 	"net/http"
+	"os"
 	"path"
 	"strings"
 
@@ -75,7 +75,7 @@ func (b *importerHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (b *importerHandler) importAssets(srcdir string) (*failedAssets, error) {
 	assets := &failedAssets{Assets: []failedAsset{}}
-	files, err := ioutil.ReadDir(srcdir)
+	files, err := os.ReadDir(srcdir)
 	if err != nil {
 		return assets, err
 	}

@@ -3,9 +3,8 @@ package handler
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -15,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gorilla/mux"
+	"github.com/gorilla/websocket"
 	"github.com/lomorage/lomod/common"
 	agent "github.com/lomorage/lomod/common/castagent"
 	"github.com/lomorage/lomod/common/conf"
@@ -23,8 +24,6 @@ import (
 	lnet "github.com/lomorage/lomod/common/net"
 	"github.com/lomorage/lomod/common/types"
 	"github.com/lomorage/lomod/common/user"
-	"github.com/gorilla/mux"
-	"github.com/gorilla/websocket"
 	"github.com/sirupsen/logrus"
 )
 
@@ -189,7 +188,7 @@ func (h *Handler) resolveUserDir(dir, username string) string {
 
 func (h *Handler) createUser(w http.ResponseWriter, r *http.Request) {
 	u := &user.User{}
-	if err := json.NewDecoder(r.Body).Decode(u); err != nil {
+	if err := common.DecodeJSONBody(w, r, u); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -385,7 +384,7 @@ func (h *Handler) getMe(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) updateUser(w http.ResponseWriter, r *http.Request) {
 	u := &user.User{}
-	if err := json.NewDecoder(r.Body).Decode(u); err != nil {
+	if err := common.DecodeJSONBody(w, r, u); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -675,7 +674,7 @@ func (h *Handler) putUserConf(w http.ResponseWriter, r *http.Request) {
 	}
 
 	defer r.Body.Close()
-	data, err := ioutil.ReadAll(r.Body)
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, common.MaxJSONBodyBytes))
 	if err != nil {
 		common.WriteError(w, err)
 		return

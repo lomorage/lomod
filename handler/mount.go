@@ -3,7 +3,6 @@ package handler
 import (
 	"context"
 	"database/sql"
-	"io/ioutil"
 	"net/http"
 	"net/url"
 	"os"
@@ -84,7 +83,7 @@ func (h *Handler) listMountedDir(w http.ResponseWriter, r *http.Request) {
 	mountBase := filepath.Base(h.conf.MountDir)
 	mounts := []types.MountDir{}
 	dirs := []string{"."}
-	files, err := ioutil.ReadDir(h.conf.MountDir)
+	files, err := os.ReadDir(h.conf.MountDir)
 	if err != nil {
 		common.WriteError(w, err)
 		return
@@ -265,7 +264,7 @@ func (h *Handler) migrateMntUUID(username string, mi *types.MountDir) (bool, err
 		mi.UUID = ""
 		return false, common.ErrInvalidMntSBC
 	}
-	if err := ioutil.WriteFile(f, []byte(uuid), h.conf.FilePerm); err != nil {
+	if err := os.WriteFile(f, []byte(uuid), h.conf.FilePerm); err != nil {
 		logrus.Tracef("Error to create file: %v", err)
 		mi.Type = ""
 		mi.UUID = ""

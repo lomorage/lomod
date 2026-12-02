@@ -3,7 +3,6 @@ package album
 import (
 	"context"
 	"database/sql"
-	"io/ioutil"
 	"os"
 	"strconv"
 	. "testing"
@@ -33,7 +32,7 @@ func TestAlbumSuite(t *T) {
 }
 
 func (as *albumSuite) SetUpTest(c *C) {
-	f, err := ioutil.TempFile("", "")
+	f, err := os.CreateTemp("", "")
 	c.Assert(err, IsNil)
 	c.Assert(f.Close(), IsNil)
 
@@ -151,5 +150,44 @@ func (as *albumSuite) TestAlbumBasic(c *C) {
 		c.Assert(err, IsNil)
 		_, ok := as.assetIDs[id]
 		c.Assert(ok, Equals, true)
+	}
+}
+
+func TestAssetAlbumBatches(t *T) {
+	ctx := context.Background()
+	db, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec("create table asset_album(asset_id integer, album_id integer, unique(asset_id, album_id))"); err != nil {
+		t.Fatal(err)
+	}
+	ids := make([]int, 1100)
+	names := make([]string, len(ids))
+	for i := range ids {
+		ids[i] = i + 1
+		names[i] = strconv.Itoa(ids[i]) + ".jpg"
+		if _, err := tx.Exec("insert into asset_album values (?, 1), (?, 2)", ids[i], ids[i]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := DeleteAssets(ctx, tx, 1, ids); err != nil {
+		t.Fatal(err)
+	}
+	for _, albumID := range []int{1, 2} {
+		existing, missing, err := asset.SplitAssetIDs(ctx, tx, albumID, append(names, "1.png"))
+		want := 0
+		if albumID == 2 {
+			want = len(ids)
+		}
+		if err != nil || len(existing) != want || len(missing) != len(ids)-want {
+			t.Fatalf("album %d: existing=%d missing=%d err=%v", albumID, len(existing), len(missing), err)
+		}
 	}
 }

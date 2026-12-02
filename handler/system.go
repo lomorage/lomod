@@ -3,9 +3,7 @@ package handler
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"net"
 	"net/http"
 	"os"
@@ -15,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gorilla/mux"
+	"github.com/leslie-wang/govips/pkg/vips"
 	"github.com/lomorage/lomod/common"
 	"github.com/lomorage/lomod/common/check"
 	"github.com/lomorage/lomod/common/cmd"
@@ -27,8 +27,6 @@ import (
 	"github.com/lomorage/lomod/common/timezone"
 	"github.com/lomorage/lomod/common/types"
 	"github.com/lomorage/lomod/common/user"
-	"github.com/gorilla/mux"
-	"github.com/leslie-wang/govips/pkg/vips"
 	"github.com/mackerelio/go-osstat/uptime"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
@@ -126,7 +124,7 @@ func (h *Handler) factoryReset(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		for _, dir := range []string{h.conf.LogDir} {
-			fis, err := ioutil.ReadDir(dir)
+			fis, err := os.ReadDir(dir)
 			if err != nil {
 				logrus.Warnf("while factory reset, remove files in %s: %v", dir, err)
 				continue
@@ -480,7 +478,7 @@ func (h *Handler) setTimeZone(w http.ResponseWriter, r *http.Request) {
 	}
 	defer r.Body.Close()
 	req := &setTimeZoneRequest{}
-	if err := json.NewDecoder(r.Body).Decode(req); err != nil {
+	if err := common.DecodeJSONBody(w, r, req); err != nil {
 		common.WriteError(w, err)
 		return
 	}

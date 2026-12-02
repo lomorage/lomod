@@ -1,7 +1,7 @@
 package lomocloud
 
 import (
-	"io/ioutil"
+	"os"
 	. "testing"
 	"time"
 
@@ -31,7 +31,7 @@ func (ts *mainSuite) SetUpTest(c *C) {
 	if ts.h.db != nil {
 		c.Assert(ts.h.db.Close(), IsNil)
 	}
-	dbfile, err := ioutil.TempFile("", "lomocloud-db")
+	dbfile, err := os.CreateTemp("", "lomocloud-db")
 	c.Assert(err, IsNil)
 	c.Assert(dbfile.Close(), IsNil)
 

@@ -3,12 +3,12 @@ package handler
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
 
+	"github.com/gorilla/mux"
 	"github.com/lomorage/lomod/common"
 	"github.com/lomorage/lomod/common/asset"
 	"github.com/lomorage/lomod/common/dbx"
@@ -17,7 +17,6 @@ import (
 	"github.com/lomorage/lomod/common/logger"
 	"github.com/lomorage/lomod/common/scene"
 	"github.com/lomorage/lomod/common/types"
-	"github.com/gorilla/mux"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -205,7 +204,7 @@ func (h *Handler) addAssetMetadatas(w http.ResponseWriter, r *http.Request) {
 	}
 
 	metas := []types.Metadata{}
-	if err := json.NewDecoder(r.Body).Decode(&metas); err != nil {
+	if err := common.DecodeJSONBody(w, r, &metas); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -567,7 +566,7 @@ func (h *Handler) updateMetadataPlace(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var place types.GeoLocation
-	if err := json.NewDecoder(r.Body).Decode(&place); err != nil {
+	if err := common.DecodeJSONBody(w, r, &place); err != nil {
 		common.WriteError(w, err)
 		return
 	}
@@ -588,7 +587,7 @@ func (h *Handler) getMetadataByIDs(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ids := []int{}
-	if err := json.NewDecoder(r.Body).Decode(&ids); err != nil {
+	if err := common.DecodeJSONBody(w, r, &ids); err != nil {
 		common.WriteError(w, err)
 		return
 	}

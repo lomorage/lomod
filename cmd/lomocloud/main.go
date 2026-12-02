@@ -111,7 +111,7 @@ func bootService(ctx *cli.Context) error {
 		TODO: do we need open port 80 ?
 		go func() {
 			logrus.Printf("Start serving at 80")
-			if err := http.ListenAndServe(":80", h.CreateRouterHTTP()); err != nil {
+			if err := common.NewHTTPServer(":80", h.CreateRouterHTTP()).ListenAndServe(); err != nil {
 				logrus.Fatal(err)
 			}
 		}()
@@ -136,5 +136,5 @@ func bootService(ctx *cli.Context) error {
 	*/
 
 	logrus.Printf("Start serving at ::%d", ctx.GlobalInt("port"))
-	return http.ListenAndServe(fmt.Sprintf(":%d", ctx.GlobalInt("port")), h.CreateRouter())
+	return common.NewHTTPServer(fmt.Sprintf(":%d", ctx.GlobalInt("port")), h.CreateRouter()).ListenAndServe()
 }
