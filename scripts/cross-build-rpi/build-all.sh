@@ -48,8 +48,9 @@ bash package-docker.sh
 # the amd64 lomo-vips once published for bookworm/trixie was buster-linked and
 # would not load there. amd64 is native and takes minutes.
 for cn in buster bullseye bookworm trixie; do
-  # buster's own mirrors are EOL, so it needs archive.debian.org.
-  if [ "$cn" = buster ]; then archive=true; else archive=false; fi
+  # buster's mirrors are archived, and bullseye-security moved to Debian's
+  # archive after bullseye reached EOL in August 2026.
+  if [ "$cn" = buster ] || [ "$cn" = bullseye ]; then archive=true; else archive=false; fi
   bash amd64/build-vips-debian.sh "$cn" "debian:$cn" "$archive" amd64
 done
 # arm64/armhf run every compiler process under qemu and take half an hour

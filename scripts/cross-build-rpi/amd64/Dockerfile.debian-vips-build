@@ -11,11 +11,16 @@ FROM ${BASE_IMAGE}
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# buster's own mirrors are EOL; point at archive.debian.org instead.
+# buster's own mirrors are EOL, and bullseye-security has moved to Debian's
+# archive. Use their archived package indexes when requested.
 ARG USE_ARCHIVE_MIRROR=false
 RUN if [ "$USE_ARCHIVE_MIRROR" = "true" ]; then \
       CODENAME=$(. /etc/os-release && echo "$VERSION_CODENAME"); \
-      printf 'deb http://archive.debian.org/debian %s main\ndeb http://archive.debian.org/debian-security %s/updates main\ndeb http://archive.debian.org/debian %s-updates main\n' "$CODENAME" "$CODENAME" "$CODENAME" > /etc/apt/sources.list; \
+      if [ "$CODENAME" = bullseye ]; then \
+        printf 'deb http://archive.debian.org/debian bullseye main\ndeb http://archive.debian.org/debian bullseye-updates main\ndeb http://archive.debian.org/debian-archive/debian-security bullseye-security main\n' > /etc/apt/sources.list; \
+      else \
+        printf 'deb http://archive.debian.org/debian %s main\ndeb http://archive.debian.org/debian-security %s/updates main\ndeb http://archive.debian.org/debian %s-updates main\n' "$CODENAME" "$CODENAME" "$CODENAME" > /etc/apt/sources.list; \
+      fi; \
       printf 'Acquire::Check-Valid-Until "false";\n' > /etc/apt/apt.conf.d/99no-check-valid; \
     fi
 
