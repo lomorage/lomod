@@ -1,9 +1,9 @@
 package handler
 
 import (
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/types"
 	"bytes"
 	"context"
 	"database/sql"

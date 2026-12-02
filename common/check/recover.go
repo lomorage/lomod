@@ -6,8 +6,8 @@ import (
 	"os"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/types"
 	"github.com/sirupsen/logrus"
 )
 

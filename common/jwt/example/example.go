@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common/jwt"
+	"github.com/lomorage/lomod/common/jwt"
 )
 
 func main() {

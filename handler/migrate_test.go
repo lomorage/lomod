@@ -6,14 +6,15 @@ import (
 	"path"
 	"sort"
 	"strconv"
+	"testing"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
+	"github.com/lomorage/lomod/common/cmd"
 
-	"bitbucket.org/lomoware/lomo-backend/common/asset"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common/asset"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/types"
 	. "gopkg.in/check.v1"
 )
 
@@ -45,7 +46,7 @@ func (ts *mainSuite) initFakeAssets(c *C) {
 
 func (ts *mainSuite) TestMigrationAssetSummary(c *C) {
 	ts.initFakeAssets(c)
-	ts.h.migrateAssetSize()
+	ts.h.migrateAssetSize(ts.h.gCtx)
 
 	result := ts.listSystemInfo(c, "/system?token="+ts.token)
 	c.Assert(result.UserStatus, NotNil)
@@ -68,7 +69,7 @@ func (ts *mainSuite) TestMigrationMetadataPlaces(c *C) {
 	// insert gps and metadata
 	c.Assert(cmd.Exec("bash", "../cmd/lomod/scripts/set_gps.sh", path.Join(ts.userdir, "assets.db")), IsNil)
 
-	ts.h.migratePlaces()
+	ts.h.migratePlaces(ts.h.gCtx)
 
 	// CA need be normalized to California, and OR need be normalized to Oregon
 	expectList := []types.GeoLocation{
@@ -165,7 +166,7 @@ func (ts *mainSuite) TestMigrationMetadataPlaceAlbums(c *C) {
 	// insert gps and metadata
 	c.Assert(cmd.Exec("bash", "../cmd/lomod/scripts/set_gps.sh", path.Join(ts.userdir, "assets.db")), IsNil)
 
-	ts.h.migratePlaces()
+	ts.h.migratePlaces(ts.h.gCtx)
 
 	// validate geo album
 	ts.validateGeoAlbum(c, map[int][]types.GeoLocation{
@@ -279,8 +280,25 @@ func (ts *mainSuite) TestMigrationMetadataThingAlbums(c *C) {
 	// insert gps and metadata
 	c.Assert(cmd.Exec("bash", "../cmd/lomod/scripts/set_scene.sh", path.Join(ts.userdir, "assets.db")), IsNil)
 
-	ts.h.migrateScenes()
+	ts.h.migrateScenes(ts.h.gCtx)
 
 	labels := ts.listLabels(c)
 	c.Assert(len(labels), Equals, 399)
+}
+
+func TestMigrationWaitCancellation(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	result := make(chan bool, 1)
+	go func() {
+		result <- waitForMigrationRetry(ctx)
+	}()
+	select {
+	case retry := <-result:
+		if retry || ctx.Err() == nil {
+			t.Fatalf("migration wait returned retry=%t, context error=%v", retry, ctx.Err())
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("migration wait did not respond to cancellation")
+	}
 }

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"bitbucket.org/lomoware/lomo-backend/common/group"
+	"github.com/lomorage/lomod/common/group"
 )
 
 // AddGroup adds new group

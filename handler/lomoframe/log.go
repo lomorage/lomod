@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/logger"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/logger"
 	"github.com/gorilla/mux"
 	"github.com/sirupsen/logrus"
 )

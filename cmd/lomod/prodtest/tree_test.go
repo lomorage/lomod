@@ -5,23 +5,23 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
+	"os"
 	"path/filepath"
 	"strconv"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/asset"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/asset"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/common/user"
 	"github.com/pkg/errors"
 
 	. "gopkg.in/check.v1"
 )
 
 func readFromFile(filename string, data interface{}) error {
-	content, err := ioutil.ReadFile(filename)
+	content, err := os.ReadFile(filename)
 	if err != nil {
 		return err
 	}

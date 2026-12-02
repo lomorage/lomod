@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -16,13 +16,13 @@ import (
 	"strings"
 	"time"
 
-	testdata "bitbucket.org/lomoware/lomo-backend/cmd/lomod/test"
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/scan"
-	"bitbucket.org/lomoware/lomo-backend/common/testutil"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
 	"github.com/leslie-wang/times"
+	testdata "github.com/lomorage/lomod/cmd/lomod/test"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/scan"
+	"github.com/lomorage/lomod/common/testutil"
+	"github.com/lomorage/lomod/common/types"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 	. "gopkg.in/check.v1"
@@ -30,20 +30,20 @@ import (
 
 func (ts *mainSuite) setupScan(c *C, root string) {
 	// copy files to the scan directory and test Chinese
-	content, err := exec.Command("cp", "-r", "/go/src/bitbucket.org/lomoware/lomo-backend/cmd/lomod/test/img", root+"/图片").CombinedOutput()
+	content, err := exec.Command("cp", "-r", "/go/src/github.com/lomorage/lomod/cmd/lomod/test/img", root+"/图片").CombinedOutput()
 	c.Assert(err, IsNil, Commentf(string(content)))
 
-	content, err = exec.Command("cp", "-r", "/go/src/bitbucket.org/lomoware/lomo-backend/cmd/lomod/test/video", root+"/video").CombinedOutput()
+	content, err = exec.Command("cp", "-r", "/go/src/github.com/lomorage/lomod/cmd/lomod/test/video", root+"/video").CombinedOutput()
 	c.Assert(err, IsNil, Commentf(string(content)))
 
 	// setup timestamp
 	for p, t := range testdata.NoExifFilesTime {
 		dt, err := time.Parse(common.TimeFormatLomod, t)
 		c.Assert(err, IsNil)
-		if strings.Contains(p, "/go/src/bitbucket.org/lomoware/lomo-backend/cmd/lomod/test/img") {
-			p = strings.Replace(p, "/go/src/bitbucket.org/lomoware/lomo-backend/cmd/lomod/test/img", root+"/图片", -1)
-		} else if strings.Contains(p, "/go/src/bitbucket.org/lomoware/lomo-backend/cmd/lomod/test") {
-			p = strings.Replace(p, "/go/src/bitbucket.org/lomoware/lomo-backend/cmd/lomod/test", root, -1)
+		if strings.Contains(p, "/go/src/github.com/lomorage/lomod/cmd/lomod/test/img") {
+			p = strings.Replace(p, "/go/src/github.com/lomorage/lomod/cmd/lomod/test/img", root+"/图片", -1)
+		} else if strings.Contains(p, "/go/src/github.com/lomorage/lomod/cmd/lomod/test") {
+			p = strings.Replace(p, "/go/src/github.com/lomorage/lomod/cmd/lomod/test", root, -1)
 		} else {
 			p, _ = filepath.Split(root)
 		}
@@ -95,7 +95,7 @@ func (ts *mainSuite) getScanLog(c *C, root string) string {
 
 	defer rr.Result().Body.Close()
 
-	content, err := ioutil.ReadAll(rr.Result().Body)
+	content, err := io.ReadAll(rr.Result().Body)
 	c.Assert(err, IsNil)
 	return string(content)
 }
@@ -233,9 +233,9 @@ func (ts *mainSuite) TestScanImportSubfolders(c *C) {
 func (ts *mainSuite) validateScanResult(c *C, f *scan.File, compareFileName string) {
 	content, err := json.MarshalIndent(f, "", " ")
 	c.Assert(err, IsNil)
-	c.Assert(ioutil.WriteFile("/tmp/lomo.json", content, 0755), IsNil)
+	c.Assert(os.WriteFile("/tmp/lomo.json", content, 0755), IsNil)
 
-	expectContent, err := ioutil.ReadFile(compareFileName)
+	expectContent, err := os.ReadFile(compareFileName)
 	c.Assert(err, IsNil)
 	c.Assert(strings.TrimSpace(string(content)), DeepEquals,
 		strings.TrimSpace(string(expectContent)))
@@ -301,7 +301,7 @@ func (ts *mainSuite) scanAndImport(c *C, move, scanVideo, useExifTime bool) type
 	c.Assert(os.Mkdir(scanTmpDir, 0755), IsNil)
 
 	category := types.Years{}
-	contents, err := ioutil.ReadFile("./testdata/category_scan.json")
+	contents, err := os.ReadFile("./testdata/category_scan.json")
 	c.Assert(err, IsNil)
 	c.Assert(json.Unmarshal(contents, &category), IsNil)
 
@@ -697,7 +697,7 @@ func (ts *mainSuite) TestScanAndImportSkipVideo(c *C) {
 	ts.requestGet(c, fmt.Sprintf("/category?token=%s&%s=1", ts.token, common.QueryKeyAll), &category, nil)
 
 	expCategory := types.Years{}
-	contents, err := ioutil.ReadFile("./testdata/category_scan_novideo.json")
+	contents, err := os.ReadFile("./testdata/category_scan_novideo.json")
 	c.Assert(err, IsNil)
 	c.Assert(json.Unmarshal(contents, &expCategory), IsNil)
 

@@ -2,14 +2,13 @@ package lomoframe
 
 import (
 	"encoding/json"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	. "testing"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
-	"bitbucket.org/lomoware/lomo-backend/common/security"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/cmd"
+	"github.com/lomorage/lomod/common/security"
 	. "gopkg.in/check.v1"
 )
 
@@ -39,7 +38,7 @@ func (ts *mainSuite) decodeQRCode(dir string) (*qrinfo, error) {
 }
 
 func (ts *mainSuite) TestBootstrap(c *C) {
-	tmpdir, err := ioutil.TempDir("", "")
+	tmpdir, err := os.MkdirTemp("", "")
 	c.Assert(err, IsNil)
 	defer os.RemoveAll(tmpdir)
 

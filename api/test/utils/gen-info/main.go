@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"log"
 	"os"
 	"os/exec"
@@ -16,13 +15,13 @@ import (
 	"strings"
 	"time"
 
-	atlomod "bitbucket.org/lomoware/lomo-backend/api/test/lomod"
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/asset"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/preview"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
 	"github.com/leslie-wang/govips/pkg/vips"
+	atlomod "github.com/lomorage/lomod/api/test/lomod"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/asset"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/preview"
+	"github.com/lomorage/lomod/common/types"
 	"github.com/pkg/errors"
 )
 
@@ -56,7 +55,7 @@ func main() {
 	defer vips.Shutdown()
 
 	info := map[string]*atlomod.AssetInfo{}
-	content, err := ioutil.ReadFile("../../lomod/testdata/assets_info.json")
+	content, err := os.ReadFile("../../lomod/testdata/assets_info.json")
 	if err != nil {
 		panic(err)
 	}
@@ -74,7 +73,7 @@ func main() {
 		panic(err)
 	}
 
-	tmpDir, err = ioutil.TempDir("", "")
+	tmpDir, err = os.MkdirTemp("", "")
 	if err != nil {
 		panic(err)
 	}
@@ -97,7 +96,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	if err := ioutil.WriteFile(infoFile, content, 0644); err != nil {
+	if err := os.WriteFile(infoFile, content, 0644); err != nil {
 		panic(err)
 	}
 
@@ -428,5 +427,5 @@ func mkFakePreviewFiles(treeFilename string, files []fakePreviewFile) error {
 	if err != nil {
 		return err
 	}
-	return ioutil.WriteFile(treeFilename, content, 0644)
+	return os.WriteFile(treeFilename, content, 0644)
 }

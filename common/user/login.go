@@ -1,22 +1,21 @@
 package user
 
 import (
-	"bitbucket.org/lomoware/lomo-backend/common/jwt"
 	"context"
 	"crypto/rand"
 	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
-	"io/ioutil"
+	"github.com/lomorage/lomod/common/jwt"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/conf"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/conf"
 	"github.com/sirupsen/logrus"
 )
 
@@ -44,7 +43,7 @@ func GetUserLogin(r *http.Request) (string, string, string, error) {
 }
 
 func createTokens() (string, error) {
-	f, err := ioutil.TempDir("", "")
+	f, err := os.MkdirTemp("", "")
 	defer os.Remove(f)
 	if err != nil {
 		return "", err
@@ -229,24 +228,24 @@ func LoadJWTSecret(ctx context.Context, tx *sql.Tx) error {
 }
 
 type JWTClaim struct {
-	Confidence float32 `json:"confidence"`
-	Exp int64 `json:"exp"`
-	IssueAt int64 `json:"iat"`
-	Token string `json:"jti"`
-	TokenType string `json:"token_type"`
-	UserID int `json:"user_id"`
-	FirstName string `json:"first_name"`
-	LastName string `json:"last_name"`
-	Name string `json:"name"`
-	IsAdmin bool `json:"is_admin"`
-	NextcloudServerAddress string `json:"nextcloud_server_address"`
-	NextcloudUsername string `json:"nextcloud_username"`
-	ScanDir string `json:"scan_directory"`
-	SearchTopk int `json:"semantic_search_topk"`
+	Confidence             float32 `json:"confidence"`
+	Exp                    int64   `json:"exp"`
+	IssueAt                int64   `json:"iat"`
+	Token                  string  `json:"jti"`
+	TokenType              string  `json:"token_type"`
+	UserID                 int     `json:"user_id"`
+	FirstName              string  `json:"first_name"`
+	LastName               string  `json:"last_name"`
+	Name                   string  `json:"name"`
+	IsAdmin                bool    `json:"is_admin"`
+	NextcloudServerAddress string  `json:"nextcloud_server_address"`
+	NextcloudUsername      string  `json:"nextcloud_username"`
+	ScanDir                string  `json:"scan_directory"`
+	SearchTopk             int     `json:"semantic_search_topk"`
 }
 
 // EncodeJWTClaim create new jwt claim
-func EncodeJWTClaim(uid int, uname, token, tokenType string, duration time.Duration) (string, error){
+func EncodeJWTClaim(uid int, uname, token, tokenType string, duration time.Duration) (string, error) {
 	if jwtSecret == "" {
 		return "", errNoJWTSecret
 	}

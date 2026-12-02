@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"net/http"
 	"net/url"
 	"os"
@@ -14,12 +13,12 @@ import (
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/asset"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/scan"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/asset"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/scan"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/common/user"
 	. "gopkg.in/check.v1"
 )
 
@@ -166,7 +165,7 @@ func (ts *mainSuite) masterDayDir(c *C, t time.Time) string {
 }
 
 func dirFileCount(c *C, dir string) int {
-	entries, err := ioutil.ReadDir(dir)
+	entries, err := os.ReadDir(dir)
 	if os.IsNotExist(err) {
 		return 0
 	}
@@ -215,7 +214,7 @@ func (ts *mainSuite) TestScanImportCopyKeepsOriginals(c *C) {
 	}
 
 	// the private copies made on the way in are cleaned up
-	tmpEntries, err := ioutil.ReadDir(common.GetUserTmpDir(ts.aliceHome(c)))
+	tmpEntries, err := os.ReadDir(common.GetUserTmpDir(ts.aliceHome(c)))
 	c.Assert(err, IsNil)
 	for _, e := range tmpEntries {
 		c.Assert(strings.HasPrefix(e.Name(), "import-"), Equals, false, Commentf("leftover %s", e.Name()))

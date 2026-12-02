@@ -5,7 +5,7 @@ import (
 	"os"
 	"os/signal"
 
-	"bitbucket.org/lomoware/lomo-backend/handler/lomoframe"
+	"github.com/lomorage/lomod/handler/lomoframe"
 	"github.com/sirupsen/logrus"
 )
 

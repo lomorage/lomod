@@ -1,12 +1,12 @@
 package lomocloud
 
 import (
-	"io/ioutil"
+	"os"
 	. "testing"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common/migrator"
-	lsql "bitbucket.org/lomoware/lomo-backend/migrations/sqls/lomocloud"
+	"github.com/lomorage/lomod/common/migrator"
+	lsql "github.com/lomorage/lomod/migrations/sqls/lomocloud"
 
 	. "gopkg.in/check.v1"
 )
@@ -31,7 +31,7 @@ func (ts *mainSuite) SetUpTest(c *C) {
 	if ts.h.db != nil {
 		c.Assert(ts.h.db.Close(), IsNil)
 	}
-	dbfile, err := ioutil.TempFile("", "lomocloud-db")
+	dbfile, err := os.CreateTemp("", "lomocloud-db")
 	c.Assert(err, IsNil)
 	c.Assert(dbfile.Close(), IsNil)
 

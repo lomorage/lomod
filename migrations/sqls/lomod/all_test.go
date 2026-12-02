@@ -3,13 +3,13 @@ package lomod
 import (
 	"context"
 	"database/sql"
-	"io/ioutil"
+	"os"
 	"strconv"
 	. "testing"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/types"
 	. "gopkg.in/check.v1"
 )
 
@@ -23,7 +23,7 @@ func TestSqlSuite(t *T) {
 }
 
 func (ss *sqlSuite) TestMetadata(c *C) {
-	testDB, err := ioutil.TempFile("", "assets-db")
+	testDB, err := os.CreateTemp("", "assets-db")
 	c.Assert(err, IsNil)
 	c.Assert(testDB.Close(), IsNil)
 	//defer os.Remove(testDB.Name())
@@ -44,7 +44,7 @@ func (ss *sqlSuite) TestMetadata(c *C) {
 		value := "hi"
 		model := "test"
 		version := 1
-		t := time.Now().Truncate(time.Second)
+		t := time.Now().UTC().Truncate(time.Second)
 		s := "insert into metadata(category, source_device, asset_id, name, value, model, version, create_time, last_modified_time) values(?, ?, ?, ?, ?, ?, ?, ?, ?)"
 		// from types.metadataCategoryIDGeo to metadataCategoryIDEncrypt
 		for i := 0; i <= 7; i++ {

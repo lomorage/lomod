@@ -5,24 +5,23 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"log"
 	"os"
 	"path/filepath"
 	"text/tabwriter"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common/exif"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
 	"github.com/leslie-wang/times"
+	"github.com/lomorage/lomod/common/exif"
+	"github.com/lomorage/lomod/common/ext"
 	"github.com/pkg/errors"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/asset"
-	"bitbucket.org/lomoware/lomo-backend/common/check"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/logger"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/asset"
+	"github.com/lomorage/lomod/common/check"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/logger"
+	"github.com/lomorage/lomod/common/user"
 	"github.com/sirupsen/logrus"
 	"github.com/urfave/cli"
 )
@@ -78,7 +77,7 @@ func checkConsistencyDB(ctx *cli.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := ioutil.WriteFile(filepath.Join(dir, "consistency.json"), content, filePermission); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "consistency.json"), content, filePermission); err != nil {
 		return err
 	}
 
@@ -100,7 +99,7 @@ func checkGPS(ctx *cli.Context) error {
 	if err != nil {
 		return err
 	}
-	if err := ioutil.WriteFile(file, content, common.DefaultFilePermission); err != nil {
+	if err := os.WriteFile(file, content, common.DefaultFilePermission); err != nil {
 		return err
 	}
 	fmt.Println("Done. Refer " + file)

@@ -5,7 +5,7 @@ import (
 	"os/user"
 	"strconv"
 
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
+	"github.com/lomorage/lomod/common/cmd"
 	"github.com/sirupsen/logrus"
 )
 

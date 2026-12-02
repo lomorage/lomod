@@ -4,7 +4,6 @@ import (
 	"crypto/sha1"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -68,7 +67,7 @@ func (ts *mainSuite) getPreview(c *C, url string) (contentType, sum string) {
 }
 
 func fileSHA1(c *C, p string) string {
-	data, err := ioutil.ReadFile(p)
+	data, err := os.ReadFile(p)
 	c.Assert(err, IsNil)
 	return fmt.Sprintf("%x", sha1.Sum(data))
 }
@@ -79,7 +78,7 @@ func (ts *mainSuite) TestConfJsPreviewCodec(c *C) {
 		ts.h.conf.UseJpg = useJpg
 		r, err := ts.request("/static/lomo/js/conf.js", http.MethodGet, http.StatusOK, nil, nil)
 		c.Assert(err, IsNil)
-		body, err := ioutil.ReadAll(r)
+		body, err := io.ReadAll(r)
 		r.Close()
 		c.Assert(err, IsNil)
 		js := string(body)

@@ -1,16 +1,16 @@
+//go:build linux
 // +build linux
 
 package user
 
 import (
 	"fmt"
-	"io/ioutil"
 	"os"
 	"os/user"
 	"path/filepath"
 	"sort"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
+	"github.com/lomorage/lomod/common"
 
 	. "testing"
 
@@ -27,7 +27,7 @@ func TestUserSuite(t *T) {
 }
 
 func (ts *userSuite) TestUserBasic(c *C) {
-	tmpdir, err := ioutil.TempDir("", "")
+	tmpdir, err := os.MkdirTemp("", "")
 	c.Assert(err, IsNil)
 	defer os.RemoveAll(tmpdir)
 
@@ -63,7 +63,7 @@ func (ts *userSuite) TestGenConf(c *C) {
 			{Name: "Charlie_li", Path: "/tmp/Charlie李"},
 		})
 		c.Assert(err, IsNil)
-		exp, err := ioutil.ReadFile("./testdata/sample1.conf")
+		exp, err := os.ReadFile("./testdata/sample1.conf")
 		c.Assert(err, IsNil)
 		c.Assert(data, Equals, string(exp))
 	}

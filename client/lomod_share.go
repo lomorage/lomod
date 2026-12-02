@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common/types"
 	"github.com/pkg/errors"
 )
 

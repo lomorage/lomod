@@ -4,9 +4,9 @@ import (
 	"database/sql"
 	"path/filepath"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/exif"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/exif"
+	"github.com/lomorage/lomod/common/ext"
 	"github.com/pkg/errors"
 )
 

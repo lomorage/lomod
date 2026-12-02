@@ -4,7 +4,6 @@ import (
 	"crypto/sha1"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"math/rand"
 	"net/http"
 	"os"
@@ -393,27 +392,35 @@ func CopyFile(src, dst string) error {
 // CopyDocs copy lomod document to each user's home directory
 func CopyDocs(srcDocDir string, homeDir string, dirPerm os.FileMode) error {
 	srcFiles := map[string]int64{}
-	srcFileInfos, err := ioutil.ReadDir(srcDocDir)
+	srcFileInfos, err := os.ReadDir(srcDocDir)
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil
 		}
 		return errors.Wrapf(err, "read %s", srcDocDir)
 	}
-	for _, fi := range srcFileInfos {
+	for _, entry := range srcFileInfos {
+		fi, err := entry.Info()
+		if err != nil {
+			return err
+		}
 		srcFiles[fi.Name()] = fi.Size()
 	}
 	dstDocDir := filepath.Join(homeDir, AppDoc)
 	if err := os.MkdirAll(dstDocDir, dirPerm); err != nil {
 		return err
 	}
-	dstFileInfos, err := ioutil.ReadDir(dstDocDir)
+	dstFileInfos, err := os.ReadDir(dstDocDir)
 	if err != nil {
 		logrus.Errorf("read destination doc folder %s got: %s", dstDocDir, err)
 		return err
 	}
 	dstFiles := map[string]int64{}
-	for _, fi := range dstFileInfos {
+	for _, entry := range dstFileInfos {
+		fi, err := entry.Info()
+		if err != nil {
+			return err
+		}
 		dstFiles[fi.Name()] = fi.Size()
 	}
 	// skip same file

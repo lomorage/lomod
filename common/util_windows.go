@@ -1,6 +1,6 @@
 package common
 
-import "bitbucket.org/lomoware/lomo-backend/common/cmd"
+import "github.com/lomorage/lomod/common/cmd"
 
 // GetLomoGroupName returns lomogroup name
 func GetLomoGroupName() string {

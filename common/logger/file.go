@@ -4,7 +4,6 @@ import (
 	"archive/tar"
 	"compress/gzip"
 	"io"
-	"io/ioutil"
 	"net/http"
 	"os"
 	"path"
@@ -15,7 +14,7 @@ import (
 
 var gzPool = sync.Pool{
 	New: func() interface{} {
-		w := gzip.NewWriter(ioutil.Discard)
+		w := gzip.NewWriter(io.Discard)
 		return w
 	},
 }
@@ -66,7 +65,7 @@ func writeTar(f string, tw *tar.Writer) error {
 		return nil
 	}
 
-	body, err := ioutil.ReadFile(f)
+	body, err := os.ReadFile(f)
 	if err != nil {
 		return err
 	}

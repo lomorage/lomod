@@ -6,7 +6,6 @@ import (
 	"crypto/sha1"
 	"database/sql"
 	"fmt"
-	"io/ioutil"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -15,16 +14,16 @@ import (
 	"testing"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/asset"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/logger"
-	"bitbucket.org/lomoware/lomo-backend/common/migrator"
-	"bitbucket.org/lomoware/lomo-backend/common/preview"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/migrations/sqls/lomod"
 	"github.com/gorilla/mux"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/asset"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/logger"
+	"github.com/lomorage/lomod/common/migrator"
+	"github.com/lomorage/lomod/common/preview"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/migrations/sqls/lomod"
 )
 
 // repairFixture: a lomod Handler on a fresh DB with user bob and one uploaded photo, enough to
@@ -63,7 +62,7 @@ func newRepairFixture(t *testing.T) *repairFixture {
 		t.Fatal(err)
 	}
 	src := filepath.Join(dir, "upload.jpg")
-	if err := ioutil.WriteFile(src, f.content, 0644); err != nil {
+	if err := os.WriteFile(src, f.content, 0644); err != nil {
 		t.Fatal(err)
 	}
 	if err := dbx.InQuery(db, func(ctx context.Context, tx *sql.Tx) error {
@@ -123,7 +122,7 @@ func TestUploadPutsAMissingFileBack(t *testing.T) {
 	if code := f.post(); code != http.StatusOK {
 		t.Fatalf("POST = %d, want 200", code)
 	}
-	got, err := ioutil.ReadFile(f.file)
+	got, err := os.ReadFile(f.file)
 	if err != nil || !bytes.Equal(got, f.content) {
 		t.Fatalf("file not restored: %v", err)
 	}

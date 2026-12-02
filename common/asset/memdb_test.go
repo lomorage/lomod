@@ -5,18 +5,17 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"os"
 	"path"
 	"strconv"
 	. "testing"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/migrator"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/migrations/sqls/lomod"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/migrator"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/migrations/sqls/lomod"
 	. "gopkg.in/check.v1"
 )
 
@@ -31,7 +30,7 @@ func TestMemdbSuite(t *T) {
 
 func loadCategory(fname string) (types.Years, error) {
 	years := types.Years{}
-	contents, err := ioutil.ReadFile(fname)
+	contents, err := os.ReadFile(fname)
 	if err != nil {
 		return years, err
 	}
@@ -223,7 +222,7 @@ func (hs *memdbSuite) validateByYears(c *C, mdb *Memdb, category types.Years) {
 }
 
 func (hs *memdbSuite) TestCrossDay(c *C) {
-	tdir, err := ioutil.TempDir("", "")
+	tdir, err := os.MkdirTemp("", "")
 	c.Assert(err, IsNil)
 	defer os.RemoveAll(tdir)
 

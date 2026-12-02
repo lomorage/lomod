@@ -4,8 +4,8 @@ import (
 	// use go-sqlite3
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/common/cmd"
+	"github.com/lomorage/lomod/common/user"
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"

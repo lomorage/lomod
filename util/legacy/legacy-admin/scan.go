@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"io/ioutil"
 	"log"
 	"net"
 	"net/http"
@@ -10,8 +9,8 @@ import (
 	"os/exec"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
 	nmap "github.com/lair-framework/go-nmap"
+	"github.com/lomorage/lomod/common"
 	"github.com/sirupsen/logrus"
 )
 
@@ -66,7 +65,7 @@ func scanHost(host nmap.Host) []remoteHost {
 }
 
 func scanHosts(addr string) ([]remoteHost, error) {
-	tmpfile, err := ioutil.TempFile("", "scan-")
+	tmpfile, err := os.CreateTemp("", "scan-")
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +80,7 @@ func scanHosts(addr string) ([]remoteHost, error) {
 		return nil, err
 	}
 
-	content, err := ioutil.ReadFile(tmpfile.Name())
+	content, err := os.ReadFile(tmpfile.Name())
 	if err != nil {
 		return nil, err
 	}

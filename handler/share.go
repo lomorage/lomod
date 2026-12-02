@@ -3,26 +3,25 @@ package handler
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"path"
 	"strconv"
 	"time"
 
-	agent "bitbucket.org/lomoware/lomo-backend/common/castagent"
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	lnet "bitbucket.org/lomoware/lomo-backend/common/net"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	agent "github.com/lomorage/lomod/common/castagent"
+	"github.com/lomorage/lomod/common/cmd"
+	"github.com/lomorage/lomod/common/ext"
+	lnet "github.com/lomorage/lomod/common/net"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/common/user"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/asset"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/logger"
-	"bitbucket.org/lomoware/lomo-backend/common/share"
 	"github.com/gorilla/mux"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/asset"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/logger"
+	"github.com/lomorage/lomod/common/share"
 	"github.com/sirupsen/logrus"
 )
 
@@ -84,7 +83,7 @@ func (h *Handler) sendMultiple(w http.ResponseWriter, r *http.Request) {
 
 	defer r.Body.Close()
 	records := &types.Records{}
-	if err := json.NewDecoder(r.Body).Decode(records); err != nil {
+	if err := common.DecodeJSONBody(w, r, records); err != nil {
 		common.WriteError(w, err)
 		return
 	}

@@ -6,7 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -14,11 +14,11 @@ import (
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/client"
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/album"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/client"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/album"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/user"
 	"github.com/pkg/errors"
 
 	. "gopkg.in/check.v1"
@@ -47,7 +47,7 @@ func (ts *mainSuite) createUser(u user.User, adminToken string, expectOK bool) e
 	defer res.Body.Close()
 	if expectOK {
 		if res.StatusCode != http.StatusOK {
-			txt, _ := ioutil.ReadAll(res.Body)
+			txt, _ := io.ReadAll(res.Body)
 			return errors.Errorf("got non-200 status code on user create: %s - %v", string(txt), res)
 		}
 		return nil
@@ -346,7 +346,7 @@ func (ts *mainSuite) TestUserDocs(c *C) {
 
 	filename := "readme"
 	content := "hello world"
-	c.Assert(ioutil.WriteFile(filepath.Join(docdir, filename), []byte(content), 0644), IsNil)
+	c.Assert(os.WriteFile(filepath.Join(docdir, filename), []byte(content), 0644), IsNil)
 
 	u := user.User{
 		Name:     "charlie",
@@ -362,12 +362,30 @@ func (ts *mainSuite) TestUserDocs(c *C) {
 	charlieDoc := filepath.Join(u.HomeDir, common.AppDoc)
 	_, err = os.Stat(charlieDoc)
 	c.Assert(err, IsNil)
-	fis, err := ioutil.ReadDir(charlieDoc)
+	fis, err := os.ReadDir(charlieDoc)
 	c.Assert(err, IsNil)
 	c.Assert(len(fis), Equals, 1)
 	c.Assert(fis[0].Name(), Equals, filename)
 
-	data, err := ioutil.ReadFile(filepath.Join(charlieDoc, filename))
+	data, err := os.ReadFile(filepath.Join(charlieDoc, filename))
 	c.Assert(err, IsNil)
 	c.Assert(string(data), Equals, content)
+}
+
+func (ts *mainSuite) TestUserConfigBodyLimit(c *C) {
+	router := ts.h.CreateRouter()
+	url := "/user/conf?token=" + ts.token
+	post := func(body string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, url, strings.NewReader(body)))
+		return rec
+	}
+	const saved = "saved configuration"
+	c.Assert(post(saved).Code, Equals, http.StatusOK)
+	c.Assert(post(strings.Repeat("x", common.MaxJSONBodyBytes+1)).Code, Equals, http.StatusRequestEntityTooLarge)
+
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, url, nil))
+	c.Assert(rec.Code, Equals, http.StatusOK)
+	c.Assert(rec.Body.String(), Equals, saved)
 }

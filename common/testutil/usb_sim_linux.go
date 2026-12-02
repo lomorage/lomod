@@ -3,13 +3,13 @@ package testutil
 import (
 	"bytes"
 	"context"
-	"io/ioutil"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
-	"bitbucket.org/lomoware/lomo-backend/common/udev"
+	"github.com/lomorage/lomod/common/cmd"
+	"github.com/lomorage/lomod/common/udev"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -26,7 +26,7 @@ type MountNotify struct {
 
 // CreateLoopDevice creates loop device
 func CreateLoopDevice(size int) (filename, loopDevice string, err error) {
-	f, err := ioutil.TempFile("", "mount-")
+	f, err := os.CreateTemp("", "mount-")
 	if err != nil {
 		return
 	}

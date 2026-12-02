@@ -3,15 +3,14 @@ package exif
 import (
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/cmd"
+	"github.com/lomorage/lomod/common/ext"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -81,7 +80,7 @@ type Tags struct {
 
 // NewTags use exiftool to extract all necessary Tags.
 func NewTags(filename, exiftool, ext string) (*Tags, error) {
-	tmpdir, err := ioutil.TempDir("", "exif")
+	tmpdir, err := os.MkdirTemp("", "exif")
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +94,7 @@ func NewTags(filename, exiftool, ext string) (*Tags, error) {
 		return nil, errors.Wrapf(err, "exiftool analysis %s got %s", filename, string(stdoutStderr))
 	}
 
-	content, err := ioutil.ReadFile(jsonfile + ".json")
+	content, err := os.ReadFile(jsonfile + ".json")
 	if err != nil {
 		return nil, err
 	}

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"image/jpeg"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -13,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common/avutil"
 	"github.com/leslie-wang/govips/pkg/vips"
+	"github.com/lomorage/lomod/common/avutil"
 )
 
 func TestMain(m *testing.M) {
@@ -31,7 +30,7 @@ func writePPM(path string, w, h int) error {
 	for i := 0; i < w*h; i++ {
 		data = append(data, 200, 40, 40)
 	}
-	return ioutil.WriteFile(path, data, 0644)
+	return os.WriteFile(path, data, 0644)
 }
 
 // fakeEngine stands in for ffmpeg: it "decodes" any input into a fixed-size PPM.
@@ -59,7 +58,7 @@ func (f *fakeEngine) DecodeImage(assetpath, outpath string) error {
 // build without an HEVC decoder.
 func notAnImage(t *testing.T, dir, name string) string {
 	p := filepath.Join(dir, name)
-	if err := ioutil.WriteFile(p, []byte("not an image vips can read"), 0644); err != nil {
+	if err := os.WriteFile(p, []byte("not an image vips can read"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	return p
@@ -79,7 +78,7 @@ func jpegSize(t *testing.T, p string) (int, int) {
 }
 
 func onlyFile(t *testing.T, dir string) string {
-	entries, err := ioutil.ReadDir(dir)
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +176,7 @@ func TestThumbnailFallbackDecoderFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected an error when both vips and the decoder fail")
 	}
-	if entries, _ := ioutil.ReadDir(outDir); len(entries) != 0 {
+	if entries, _ := os.ReadDir(outDir); len(entries) != 0 {
 		t.Fatalf("left files behind after a failed decode: %v", entries)
 	}
 }
@@ -242,12 +241,12 @@ func TestHEIFSupportIsRemembered(t *testing.T) {
 
 	// vips reads it (a JPEG named .heic): the decoder isn't used, and one success
 	// does not record "this build decodes HEIF"
-	jpg, err := ioutil.ReadFile(filepath.Join("..", "..", "cmd", "lomod", "test", "img", "1_2003_01_17.jpg"))
+	jpg, err := os.ReadFile(filepath.Join("..", "..", "cmd", "lomod", "test", "img", "1_2003_01_17.jpg"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	src = filepath.Join(t.TempDir(), "b.heic")
-	if err := ioutil.WriteFile(src, jpg, 0644); err != nil {
+	if err := os.WriteFile(src, jpg, 0644); err != nil {
 		t.Fatal(err)
 	}
 	engine = &fakeEngine{w: 64, h: 64}
@@ -432,7 +431,7 @@ func TestFailedHEIFLoadsStaySerialized(t *testing.T) {
 func TestWriteAtomicallyLeavesDestinationOnFailure(t *testing.T) {
 	dir := t.TempDir()
 	dst := filepath.Join(dir, "p.jpg")
-	if err := ioutil.WriteFile(dst, []byte("good"), 0644); err != nil {
+	if err := os.WriteFile(dst, []byte("good"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	err := WriteAtomically(dst, func(string) error {
@@ -441,24 +440,24 @@ func TestWriteAtomicallyLeavesDestinationOnFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected write to fail")
 	}
-	got, err := ioutil.ReadFile(dst)
+	got, err := os.ReadFile(dst)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if string(got) != "good" {
 		t.Fatalf("destination = %q, want the previous contents", got)
 	}
-	entries, _ := ioutil.ReadDir(dir)
+	entries, _ := os.ReadDir(dir)
 	if len(entries) != 1 {
 		t.Fatalf("temp file left behind: %v", entries)
 	}
 
 	if err := WriteAtomically(dst, func(tmp string) error {
-		return ioutil.WriteFile(tmp, []byte("new"), 0644)
+		return os.WriteFile(tmp, []byte("new"), 0644)
 	}); err != nil {
 		t.Fatal(err)
 	}
-	got, err = ioutil.ReadFile(dst)
+	got, err = os.ReadFile(dst)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -472,11 +471,11 @@ func TestWriteAtomicallyLeavesDestinationOnFailure(t *testing.T) {
 		if err := os.Remove(tmp); err != nil {
 			return err
 		}
-		return ioutil.WriteFile(tmp, []byte("replaced"), 0600)
+		return os.WriteFile(tmp, []byte("replaced"), 0600)
 	}); err != nil {
 		t.Fatal(err)
 	}
-	got, err = ioutil.ReadFile(dst)
+	got, err = os.ReadFile(dst)
 	if err != nil {
 		t.Fatal(err)
 	}

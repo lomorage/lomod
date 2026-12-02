@@ -2,12 +2,12 @@ package client
 
 import (
 	"encoding/json"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"net/url"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/types"
 )
 
 // System call system api and return its status
@@ -53,7 +53,7 @@ func (ld *Lomod) GetCCheckResult() (string, error) {
 	}
 	defer resp.Body.Close()
 
-	content, err := ioutil.ReadAll(resp.Body)
+	content, err := io.ReadAll(resp.Body)
 	return string(content), err
 }
 

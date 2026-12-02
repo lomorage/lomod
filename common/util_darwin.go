@@ -3,7 +3,7 @@ package common
 import (
 	"os"
 
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
+	"github.com/lomorage/lomod/common/cmd"
 )
 
 // GetLomoGroupName returns lomogroup name

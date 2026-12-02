@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/scene/labels"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/scene/labels"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )

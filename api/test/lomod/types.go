@@ -1,6 +1,6 @@
 package atlomod
 
-import "bitbucket.org/lomoware/lomo-backend/common/types"
+import "github.com/lomorage/lomod/common/types"
 
 // XcodeInfo is asset's preview info
 type XcodeInfo struct {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
+	"github.com/lomorage/lomod/common"
 )
 
 // GetDevicename returns device name by its device id.

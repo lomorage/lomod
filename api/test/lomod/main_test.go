@@ -3,7 +3,6 @@ package atlomod
 import (
 	"context"
 	"encoding/json"
-	"io/ioutil"
 	"net"
 	"os"
 	"path/filepath"
@@ -13,14 +12,14 @@ import (
 	. "testing"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/client"
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
-	"bitbucket.org/lomoware/lomo-backend/common/mountinfo"
-	"bitbucket.org/lomoware/lomo-backend/common/testutil"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
 	"github.com/google/uuid"
+	"github.com/lomorage/lomod/client"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/cmd"
+	"github.com/lomorage/lomod/common/mountinfo"
+	"github.com/lomorage/lomod/common/testutil"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/common/user"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 	. "gopkg.in/check.v1"
@@ -112,7 +111,7 @@ func TestLomodAPISuite(t *T) {
 }
 
 func (ts *lomodAPISuite) SetUpSuite(c *C) {
-	content, err := ioutil.ReadFile(assetInfo)
+	content, err := os.ReadFile(assetInfo)
 	c.Assert(err, IsNil)
 
 	c.Assert(json.Unmarshal(content, &ts.assetsInfo), IsNil)
@@ -448,7 +447,7 @@ func (ts *lomodAPISuite) insertDefaultAssets() error {
 
 func loadCategory(fname string) (types.Years, error) {
 	years := types.Years{}
-	contents, err := ioutil.ReadFile(fname)
+	contents, err := os.ReadFile(fname)
 	if err != nil {
 		return years, err
 	}
@@ -461,7 +460,7 @@ func getAliceHome() string {
 }
 
 func getUUID(confDir string) (string, error) {
-	contents, err := ioutil.ReadFile(filepath.Join(confDir, types.UUIDFilename))
+	contents, err := os.ReadFile(filepath.Join(confDir, types.UUIDFilename))
 	if err != nil {
 		return "", err
 	}

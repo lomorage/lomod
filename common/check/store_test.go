@@ -5,22 +5,21 @@ import (
 	"crypto/sha1"
 	"database/sql"
 	"fmt"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"strings"
 	. "testing"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/asset"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/logger"
-	"bitbucket.org/lomoware/lomo-backend/common/migrator"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
-	"bitbucket.org/lomoware/lomo-backend/migrations/sqls/lomod"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/asset"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/logger"
+	"github.com/lomorage/lomod/common/migrator"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/common/user"
+	"github.com/lomorage/lomod/migrations/sqls/lomod"
 	"github.com/sirupsen/logrus"
 	. "gopkg.in/check.v1"
 )
@@ -78,11 +77,11 @@ func (s *storeSuite) addAsset(c *C, extension string) (int, string, string) {
 	content := []byte(fmt.Sprintf("asset %d", s.n))
 	hash := fmt.Sprintf("%x", sha1.Sum(content))
 	src := filepath.Join(s.dir, fmt.Sprintf("upload%d.%s", s.n, extension))
-	c.Assert(ioutil.WriteFile(src, content, 0644), IsNil)
+	c.Assert(os.WriteFile(src, content, 0644), IsNil)
 	srcImg := ""
 	if extension == ext.ZIPString {
 		srcImg = filepath.Join(s.dir, fmt.Sprintf("upload%d_image.jpg", s.n))
-		c.Assert(ioutil.WriteFile(srcImg, []byte("image"), 0644), IsNil)
+		c.Assert(os.WriteFile(srcImg, []byte("image"), 0644), IsNil)
 	}
 	extID, err := ext.GetExtID(extension)
 	c.Assert(err, IsNil)
@@ -182,7 +181,7 @@ func (s *storeSuite) TestMissingOrEmptyFileIsFileMissing(c *C) {
 	_, gone, goneFile := s.addAsset(c, "jpg")
 	_, empty, emptyFile := s.addAsset(c, "jpg")
 	c.Assert(os.Remove(goneFile), IsNil)
-	c.Assert(ioutil.WriteFile(emptyFile, nil, 0644), IsNil)
+	c.Assert(os.WriteFile(emptyFile, nil, 0644), IsNil)
 
 	results, _ := s.verify(c, gone, empty)
 	c.Assert(results[0].Status, Equals, VerifyFileMissing)
@@ -377,10 +376,10 @@ func (s *storeSuite) TestRepairPutsMissingFileBack(c *C) {
 	c.Assert(r.Missing(), Equals, true)
 
 	upload := filepath.Join(s.dir, "reupload.jpg")
-	c.Assert(ioutil.WriteFile(upload, []byte("asset 1"), 0644), IsNil)
+	c.Assert(os.WriteFile(upload, []byte("asset 1"), 0644), IsNil)
 	_, err := r.Restore(upload, "", common.DefaultFolderPermission)
 	c.Assert(err, IsNil)
-	content, err := ioutil.ReadFile(file)
+	content, err := os.ReadFile(file)
 	c.Assert(err, IsNil)
 	c.Assert(string(content), Equals, "asset 1")
 	c.Assert(r.Missing(), Equals, false)
@@ -448,8 +447,8 @@ func (s *storeSuite) TestRepairLivePhoto(c *C) {
 
 	zip := filepath.Join(s.dir, "re.zip")
 	img := filepath.Join(s.dir, "re_image.heic")
-	c.Assert(ioutil.WriteFile(zip, []byte("asset 1"), 0644), IsNil)
-	c.Assert(ioutil.WriteFile(img, []byte("image"), 0644), IsNil)
+	c.Assert(os.WriteFile(zip, []byte("asset 1"), 0644), IsNil)
+	c.Assert(os.WriteFile(img, []byte("image"), 0644), IsNil)
 	previewSrc, err := r.Restore(zip, img, common.DefaultFolderPermission)
 	c.Assert(err, IsNil)
 	c.Assert(strings.HasSuffix(previewSrc, "_image.heic"), Equals, true, Commentf(previewSrc))
@@ -469,7 +468,7 @@ func (s *storeSuite) TestLibraryDeletedFromPresentDiskIsMissingAndRepairable(c *
 	c.Assert(r.Missing(), Equals, true)
 
 	upload := filepath.Join(s.dir, "reupload.jpg")
-	c.Assert(ioutil.WriteFile(upload, []byte("asset 1"), 0644), IsNil)
+	c.Assert(os.WriteFile(upload, []byte("asset 1"), 0644), IsNil)
 	_, err := r.Restore(upload, "", common.DefaultFolderPermission)
 	c.Assert(err, IsNil)
 	results, _ = s.verify(c, hash)
@@ -486,13 +485,13 @@ func (s *storeSuite) TestRestoreRefusesWhenTheDiskWentAway(c *C) {
 	r := s.lookupRepair(c, hash)
 	c.Assert(r.Missing(), Equals, true)
 
-	c.Assert(os.RemoveAll(s.homeDir), IsNil) // unplugged
+	c.Assert(os.RemoveAll(s.homeDir), IsNil)                                // unplugged
 	c.Assert(os.MkdirAll(s.homeDir, common.DefaultFolderPermission), IsNil) // its empty mount point
 	upload := filepath.Join(s.dir, "reupload.jpg")
-	c.Assert(ioutil.WriteFile(upload, []byte("asset 1"), 0644), IsNil)
+	c.Assert(os.WriteFile(upload, []byte("asset 1"), 0644), IsNil)
 	_, err := r.Restore(upload, "", common.DefaultFolderPermission)
 	c.Assert(err, NotNil)
-	entries, err := ioutil.ReadDir(s.homeDir)
+	entries, err := os.ReadDir(s.homeDir)
 	c.Assert(err, IsNil)
 	c.Assert(entries, HasLen, 0)
 }
@@ -503,7 +502,7 @@ func (s *storeSuite) TestRestoreMakesDayFoldersInsideTheLibrary(c *C) {
 	c.Assert(os.RemoveAll(filepath.Dir(filepath.Dir(file))), IsNil) // the month folder
 	r := s.lookupRepair(c, hash)
 	upload := filepath.Join(s.dir, "reupload.jpg")
-	c.Assert(ioutil.WriteFile(upload, []byte("asset 1"), 0644), IsNil)
+	c.Assert(os.WriteFile(upload, []byte("asset 1"), 0644), IsNil)
 	_, err := r.Restore(upload, "", common.DefaultFolderPermission)
 	c.Assert(err, IsNil)
 	_, err = os.Stat(file)
@@ -513,7 +512,7 @@ func (s *storeSuite) TestRestoreMakesDayFoldersInsideTheLibrary(c *C) {
 func (s *storeSuite) writeDiskID(c *C) {
 	dir := filepath.Join(s.homeDir, common.HiddenLomoDir)
 	c.Assert(os.MkdirAll(dir, common.DefaultFolderPermission), IsNil)
-	c.Assert(ioutil.WriteFile(filepath.Join(dir, types.UUIDFilename), []byte("local:1234"), 0644), IsNil)
+	c.Assert(os.WriteFile(filepath.Join(dir, types.UUIDFilename), []byte("local:1234"), 0644), IsNil)
 }
 
 // Neither the disk id nor the library folder: the disk isn't there, so nothing is "missing" and

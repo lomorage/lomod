@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/cast"
-	pb "bitbucket.org/lomoware/lomo-backend/common/cast/proto"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/cast"
+	pb "github.com/lomorage/lomod/common/cast/proto"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )

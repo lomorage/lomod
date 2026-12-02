@@ -5,8 +5,8 @@ import (
 	"crypto/subtle"
 	"database/sql"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/security"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/security"
 )
 
 // StoredPassword returns username's stored password hash, "" if there's no such user.

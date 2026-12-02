@@ -3,19 +3,18 @@ package preview
 import (
 	"context"
 	"io"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/avutil"
-	lexif "bitbucket.org/lomoware/lomo-backend/common/exif"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
 	"github.com/leslie-wang/govips/pkg/vips"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/avutil"
+	lexif "github.com/lomorage/lomod/common/exif"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/types"
 	"github.com/pkg/errors"
 	"github.com/rwcarlsen/goexif/exif"
 	"github.com/sirupsen/logrus"
@@ -415,7 +414,7 @@ func (r *Runner) generateDefaultPreviewJPG(assetpath, previewpath string, tags *
 		logrus.Warnf("extract EXIF thumbnail from %s: %v", assetpath, err)
 		return err
 	}
-	return ioutil.WriteFile(previewpath, buf, 0644)
+	return os.WriteFile(previewpath, buf, 0644)
 }
 
 // vips will preserve Orientation metadata, so only set orientation if taking it from exif thumbnail.
@@ -485,7 +484,7 @@ func DecodeToTemp(decode func(src, dst string) error, src, dst string) (string, 
 	// unique per call: a background worker and an on-demand request can decode the same
 	// asset for the same preview at once
 	dir, file := filepath.Split(dst)
-	f, err := ioutil.TempFile(dir, "."+file+".decoded.*.ppm")
+	f, err := os.CreateTemp(dir, "."+file+".decoded.*.ppm")
 	if err != nil {
 		return "", nil, err
 	}
@@ -571,7 +570,7 @@ func vipsMissingHEIFDecoder(err error) bool {
 // background or on-demand request just finished writing.
 func WriteAtomically(dst string, write func(tmp string) error) error {
 	dir, file := filepath.Split(dst)
-	f, err := ioutil.TempFile(dir, "."+file+".*.part")
+	f, err := os.CreateTemp(dir, "."+file+".*.part")
 	if err != nil {
 		return err
 	}

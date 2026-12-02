@@ -6,13 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"image/jpeg"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"testing"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
 	"github.com/leslie-wang/govips/pkg/vips"
+	"github.com/lomorage/lomod/common"
 )
 
 func TestMain(m *testing.M) {
@@ -63,7 +62,7 @@ func TestXcodeImageFullSize(t *testing.T) {
 
 func TestXcodeImageDecodeFallback(t *testing.T) {
 	src := filepath.Join(t.TempDir(), "IMG_0001.heic")
-	if err := ioutil.WriteFile(src, []byte("not an image vips can read"), 0644); err != nil {
+	if err := os.WriteFile(src, []byte("not an image vips can read"), 0644); err != nil {
 		t.Fatal(err)
 	}
 	outDir := t.TempDir()
@@ -75,7 +74,7 @@ func TestXcodeImageDecodeFallback(t *testing.T) {
 		for i := 0; i < 300*200; i++ {
 			data = append(data, 10, 120, 200)
 		}
-		return ioutil.WriteFile(out, data, 0644)
+		return os.WriteFile(out, data, 0644)
 	}
 
 	if err := XcodeImage(context.Background(), src, dst, 0755, decode); err != nil {
@@ -87,7 +86,7 @@ func TestXcodeImageDecodeFallback(t *testing.T) {
 	if w, h := decodedJPEGSize(t, dst); w != 300 || h != 200 {
 		t.Fatalf("got %dx%d, want 300x200", w, h)
 	}
-	entries, _ := ioutil.ReadDir(outDir)
+	entries, _ := os.ReadDir(outDir)
 	if len(entries) != 1 {
 		names := []string{}
 		for _, e := range entries {
@@ -122,7 +121,7 @@ func TestXcodeImageRejectsFormatsItCannotWrite(t *testing.T) {
 			if err := XcodeImage(context.Background(), src, dst, 0755, nil); err != nil {
 				t.Fatalf("transcode to %s: %v", tc.ext, err)
 			}
-			b, err := ioutil.ReadFile(dst)
+			b, err := os.ReadFile(dst)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -142,7 +141,7 @@ func TestXcodeImageRejectsFormatsItCannotWrite(t *testing.T) {
 				t.Fatalf("transcode to %s = %v, want ErrNotImplementedFormat so the "+
 					"handler answers 400 rather than serving mislabelled bytes", extension, err)
 			}
-			entries, _ := ioutil.ReadDir(outDir)
+			entries, _ := os.ReadDir(outDir)
 			if len(entries) != 0 {
 				names := []string{}
 				for _, e := range entries {
@@ -161,7 +160,7 @@ func TestXcodeImageRejectsFormatsItCannotWrite(t *testing.T) {
 // instead of a 400.
 func TestXcodeImageRejectsBeforeDecoding(t *testing.T) {
 	src := filepath.Join(t.TempDir(), "IMG_0001.heic")
-	if err := ioutil.WriteFile(src, []byte("not an image vips can read"), 0644); err != nil {
+	if err := os.WriteFile(src, []byte("not an image vips can read"), 0644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -172,7 +171,7 @@ func TestXcodeImageRejectsBeforeDecoding(t *testing.T) {
 		for i := 0; i < 64*64; i++ {
 			data = append(data, 1, 2, 3)
 		}
-		return ioutil.WriteFile(out, data, 0644)
+		return os.WriteFile(out, data, 0644)
 	}
 
 	outDir := t.TempDir()
@@ -184,7 +183,7 @@ func TestXcodeImageRejectsBeforeDecoding(t *testing.T) {
 		t.Fatalf("decoder called %d times for a format that cannot be written; "+
 			"the master must not be decoded for a request that can only fail", calls)
 	}
-	if entries, _ := ioutil.ReadDir(outDir); len(entries) != 0 {
+	if entries, _ := os.ReadDir(outDir); len(entries) != 0 {
 		t.Fatalf("created the preview directory's contents for a doomed request: %v", entries)
 	}
 

@@ -3,7 +3,7 @@ package mountinfo
 import (
 	"context"
 
-	"bitbucket.org/lomoware/lomo-backend/common/udev"
+	"github.com/lomorage/lomod/common/udev"
 	"github.com/sirupsen/logrus"
 )
 

@@ -8,12 +8,12 @@ import (
 
 	. "testing"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/asset"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/migrator"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/migrations/sqls/lomod"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/asset"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/migrator"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/migrations/sqls/lomod"
 	. "gopkg.in/check.v1"
 )
 

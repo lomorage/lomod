@@ -27,7 +27,7 @@ over your home network.
 
 ## Build and test
 
-Go modules are vendored (`-mod=vendor`), and building needs libvips and cgo.
+Building requires Go 1.19 or later, libvips, and cgo. Dependencies are vendored (`-mod=vendor`).
 
 ```
 make build-lomod      # Linux

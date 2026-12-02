@@ -3,13 +3,12 @@ package asset
 import (
 	"context"
 	"database/sql"
-	"io/ioutil"
 	"os"
 	"strings"
 	"testing"
 	"unicode/utf8"
 
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
+	"github.com/lomorage/lomod/common/dbx"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -64,7 +63,7 @@ func TestContentDisposition(t *testing.T) {
 }
 
 func TestSetOrigNames(t *testing.T) {
-	f, err := ioutil.TempFile("", "origname-db")
+	f, err := os.CreateTemp("", "origname-db")
 	if err != nil {
 		t.Fatal(err)
 	}

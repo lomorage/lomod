@@ -3,7 +3,6 @@ package handler
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,12 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/logger"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
 	"github.com/gorilla/mux"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/logger"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/common/user"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -62,7 +61,7 @@ func (h *Handler) setBackup(w http.ResponseWriter, r *http.Request) {
 
 	defer r.Body.Close()
 	req := &types.BackupCreateRequest{}
-	if err := json.NewDecoder(r.Body).Decode(req); err != nil {
+	if err := common.DecodeJSONBody(w, r, req); err != nil {
 		common.WriteError(w, err)
 		return
 	}

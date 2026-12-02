@@ -3,7 +3,7 @@ package handler
 import (
 	"path/filepath"
 
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
+	"github.com/lomorage/lomod/common/cmd"
 )
 
 func rsync(exeDir, src, dst string) ([]byte, error) {

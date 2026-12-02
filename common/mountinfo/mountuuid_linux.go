@@ -3,15 +3,14 @@ package mountinfo
 import (
 	"bufio"
 	"bytes"
-	"io/ioutil"
 	"net"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/cmd"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -131,7 +130,7 @@ func parseRemoteMountHost(source, fsType string) string {
 // read device UUID from /dev/disk/by-uuid
 func getDeviceUUIDByFS(blockDev string) (string, error) {
 	logrus.Tracef("probe uuid directory: %s", uuidDir)
-	files, err := ioutil.ReadDir(uuidDir)
+	files, err := os.ReadDir(uuidDir)
 	if err != nil {
 		return "", err
 	}

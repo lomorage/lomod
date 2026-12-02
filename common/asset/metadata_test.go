@@ -3,18 +3,17 @@ package asset
 import (
 	"context"
 	"database/sql"
-	"io/ioutil"
 	"os"
 	. "testing"
 	"time"
 
 	"strconv"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/migrator"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/migrations/sqls/lomod"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/migrator"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/migrations/sqls/lomod"
 	. "gopkg.in/check.v1"
 )
 
@@ -45,7 +44,7 @@ func TestMetadataSuite(t *T) {
 }
 
 func (hs *metadataSuite) SetUpTest(c *C) {
-	f, err := ioutil.TempFile("", "")
+	f, err := os.CreateTemp("", "")
 	c.Assert(err, IsNil)
 	c.Assert(f.Close(), IsNil)
 

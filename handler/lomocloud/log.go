@@ -3,7 +3,7 @@ package lomocloud
 import (
 	"path/filepath"
 
-	"bitbucket.org/lomoware/lomo-backend/common/logger"
+	"github.com/lomorage/lomod/common/logger"
 	"github.com/sirupsen/logrus"
 )
 

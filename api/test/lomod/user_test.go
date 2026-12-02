@@ -1,15 +1,15 @@
 package atlomod
 
 import (
-	"io/ioutil"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/client"
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
+	"github.com/lomorage/lomod/client"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/common/user"
 	. "gopkg.in/check.v1"
 )
 
@@ -41,7 +41,7 @@ func (ts *lomodAPISuite) TestSetBackup(c *C) {
 
 	// validate UUID read from conf folder
 	confDir := common.GetUserConfDir(defaultHomeDir, bob)
-	contents, err := ioutil.ReadFile(filepath.Join(confDir, types.UUIDFilename))
+	contents, err := os.ReadFile(filepath.Join(confDir, types.UUIDFilename))
 	c.Assert(err, IsNil)
 
 	uuid := strings.TrimSpace(string(contents))

@@ -1,20 +1,20 @@
 package handler
 
 import (
-	"io/ioutil"
 	"log"
 	"net"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"syscall"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
-	"bitbucket.org/lomoware/lomo-backend/common/mountinfo"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/common/udev"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/cmd"
+	"github.com/lomorage/lomod/common/mountinfo"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/common/udev"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -100,7 +100,7 @@ func listMounts(base string) (map[string]*types.MountDir, error) {
 
 	if len(mountDirs) == 0 {
 		/*
-			data, err := ioutil.ReadFile(mountinfo.MountTable)
+			data, err := os.ReadFile(mountinfo.MountTable)
 			if err != nil {
 				logrus.Tracef("read %s: %s", mountinfo.MountTable, err)
 			} else {
@@ -321,7 +321,7 @@ func (h *Handler) checkUserMount(mountDirs map[string]*types.MountDir, username 
 
 func (h *Handler) compareMntUUID(username, baseDir string, curMnt *types.MountDir) error {
 	f := filepath.Join(common.GetUserConfDir(baseDir, username), types.UUIDFilename)
-	contents, err := ioutil.ReadFile(f)
+	contents, err := os.ReadFile(f)
 	if err != nil {
 		logrus.Tracef("error to read mount uuid file: %s", err)
 		return common.ErrInvalidMntSBC

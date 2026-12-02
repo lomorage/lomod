@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -18,17 +17,17 @@ import (
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/avutil"
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/exif"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/migrator"
-	"bitbucket.org/lomoware/lomo-backend/common/preview"
-	"bitbucket.org/lomoware/lomo-backend/common/testutil"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/migrations/sqls/lomod"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/avutil"
+	"github.com/lomorage/lomod/common/cmd"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/exif"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/migrator"
+	"github.com/lomorage/lomod/common/preview"
+	"github.com/lomorage/lomod/common/testutil"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/migrations/sqls/lomod"
 	"github.com/pkg/errors"
 	. "gopkg.in/check.v1"
 )
@@ -377,7 +376,7 @@ var assetsShort = []assetCategory{
 func loadCategory() (types.Years, error) {
 	fname := "../common/asset/assets_short.json"
 	years := types.Years{}
-	contents, err := ioutil.ReadFile(fname)
+	contents, err := os.ReadFile(fname)
 	if err != nil {
 		return years, err
 	}
@@ -568,7 +567,7 @@ func (ts *mainSuite) validateAsset(c *C, p string, size int) {
 }
 
 func (ts *mainSuite) validateDir(c *C, p string, numFiles int, dir bool) {
-	fis, err := ioutil.ReadDir(p)
+	fis, err := os.ReadDir(p)
 	c.Assert(err, IsNil)
 	count := 0
 	allFiles := []string{}
@@ -649,7 +648,7 @@ func (ts *mainSuite) importAssetWithResult(c *C, p, url, method, expectBody stri
 	resp := rr.Result()
 	defer resp.Body.Close()
 
-	buf, err := ioutil.ReadAll(resp.Body)
+	buf, err := io.ReadAll(resp.Body)
 	c.Assert(err, IsNil)
 	if expectBody != "" {
 		c.Assert(string(buf), Equals, expectBody)
@@ -698,7 +697,7 @@ func (ts *mainSuite) TestAssetPreviewJIT(c *C) {
 */
 
 func (ts *mainSuite) TestAssetMemdb(c *C) {
-	tmpdir, err := ioutil.TempDir("", "")
+	tmpdir, err := os.MkdirTemp("", "")
 	c.Assert(err, IsNil)
 	defer os.RemoveAll(tmpdir)
 
@@ -1164,7 +1163,7 @@ func (ts *mainSuite) TestAssetConcurrentUpload(c *C) {
 	// concurrent 50 upload and check the result
 	count := 50
 	assets := map[string]string{}
-	tmpdir, err := ioutil.TempDir("", "")
+	tmpdir, err := os.MkdirTemp("", "")
 	c.Assert(err, IsNil)
 	defer os.RemoveAll(tmpdir)
 
@@ -1307,7 +1306,7 @@ func (ts *mainSuite) testOrientation(c *C, id, expectOrienValue int, expectOrien
 	resp := rr.Result()
 	defer resp.Body.Close()
 
-	tmpfile, err := ioutil.TempFile("", "")
+	tmpfile, err := os.CreateTemp("", "")
 	c.Assert(err, IsNil)
 	_, err = io.Copy(tmpfile, resp.Body)
 	c.Assert(err, IsNil)
@@ -1371,7 +1370,7 @@ func (ts *mainSuite) TestAssetSize(c *C) {
 	c.Assert(err, IsNil)
 
 	// zero assets should return nil
-	ts.h.migrate()
+	ts.h.migrate(ts.h.gCtx)
 	result := ts.listSystemInfo(c, "/system?token="+ts.token)
 	c.Assert(result.UserStatus, NotNil)
 	c.Assert(result.UserStatus[ts.alice.Name].AssetSummary, IsNil)
@@ -1388,7 +1387,7 @@ func (ts *mainSuite) TestAssetSize(c *C) {
 	}), IsNil)
 
 	ts.h.userAssetSummary = map[int]map[string]types.AssetSummary{}
-	ts.h.migrate()
+	ts.h.migrate(ts.h.gCtx)
 	ts.validateAssetSize(c)
 }
 
@@ -1434,14 +1433,16 @@ func (ts *mainSuite) TestAssetUpdateTime(c *C) {
 
 	dir = photodir + "/alice/Photos/preview/"
 	c.Assert(testutil.WaitWithFileCounts(context.Background(), dir, 4), IsNil)
-	fis, err := ioutil.ReadDir(filepath.Join(dir, "2003", "11", "23"))
+	fis, err := os.ReadDir(filepath.Join(dir, "2003", "11", "23"))
 	c.Assert(err, IsNil)
 	sizes := map[string]int64{}
 	for _, fi := range fis {
 		if !strings.HasPrefix(fi.Name(), prefix) {
 			continue
 		}
-		sizes[strings.TrimPrefix(fi.Name(), prefix)] = fi.Size()
+		info, err := fi.Info()
+		c.Assert(err, IsNil)
+		sizes[strings.TrimPrefix(fi.Name(), prefix)] = info.Size()
 	}
 
 	url := fmt.Sprintf("/asset/%s/2021/2/1?token=%s", gpsAssets[0].hash, ts.token)
@@ -1459,7 +1460,7 @@ func (ts *mainSuite) TestAssetUpdateTime(c *C) {
 	c.Assert(os.IsNotExist(err), Equals, true)
 
 	dir = photodir + "/alice/Photos/preview/2003/11/23"
-	fis, err = ioutil.ReadDir(dir)
+	fis, err = os.ReadDir(dir)
 	c.Assert(err, IsNil)
 	c.Assert(len(fis), Equals, 0, Commentf("%v", fis))
 	for _, fi := range fis {
@@ -1475,12 +1476,14 @@ func (ts *mainSuite) TestAssetUpdateTime(c *C) {
 
 	dir = photodir + "/alice/Photos/preview/2021/02/01"
 	c.Assert(testutil.WaitWithFileCounts(context.Background(), dir, 2), IsNil)
-	fis, err = ioutil.ReadDir(dir)
+	fis, err = os.ReadDir(dir)
 	c.Assert(err, IsNil)
 	c.Assert(len(fis), Equals, 2, Commentf("%v", fis))
 	for _, fi := range fis {
 		c.Assert(strings.HasPrefix(fi.Name(), prefix), Equals, true, Commentf("%s", fi.Name()))
-		c.Assert(sizes[strings.TrimPrefix(fi.Name(), prefix)], Equals, fi.Size())
+		info, err := fi.Info()
+		c.Assert(err, IsNil)
+		c.Assert(sizes[strings.TrimPrefix(fi.Name(), prefix)], Equals, info.Size())
 	}
 
 	// still able to download file
@@ -1747,7 +1750,7 @@ func (ts *mainSuite) TestAssetAspectRatioMigrate(c *C) {
 	ts.validateAssets(c, 1)
 	ts.waitPreviewComplete(c, false)
 
-	ts.h.migrateAssetAspectRatio()
+	ts.h.migrateAssetAspectRatio(ts.h.gCtx)
 
 	ts.validateAssetAspectRatio(c, map[int]float32{
 		1:  1.33333337306976,

@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/release"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/release"
 	"github.com/manifoldco/promptui"
 	"github.com/urfave/cli"
 )

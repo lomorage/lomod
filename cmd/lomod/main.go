@@ -3,9 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
-	"io/ioutil"
 	"net"
-	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -14,12 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/migrator"
-	"bitbucket.org/lomoware/lomo-backend/common/release"
-	"bitbucket.org/lomoware/lomo-backend/handler"
-	"bitbucket.org/lomoware/lomo-backend/migrations/sqls/lomod"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/migrator"
+	"github.com/lomorage/lomod/common/release"
+	"github.com/lomorage/lomod/handler"
+	"github.com/lomorage/lomod/migrations/sqls/lomod"
 	"github.com/sirupsen/logrus"
 	"github.com/urfave/cli"
 	"golang.org/x/crypto/acme"
@@ -334,7 +332,7 @@ func initDirs(ctx *cli.Context, config *handler.Config) error {
 			config.SambaConf = filepath.Join(
 				common.GetConfDir(config.BaseDir), config.SambaConf)
 		}
-		data, err := ioutil.ReadFile(config.SambaConf)
+		data, err := os.ReadFile(config.SambaConf)
 		if err != nil {
 			return err
 		}
@@ -416,7 +414,8 @@ func bootService(ctx *cli.Context) error {
 				}
 			}()
 	*/
-	return http.ListenAndServe(fmt.Sprintf(":%d", config.ListenPort), h.Router)
+	srv := common.NewHTTPServer(fmt.Sprintf(":%d", config.ListenPort), h.Router)
+	return srv.ListenAndServe()
 }
 
 // resolveMountDir returns the directory lomod scans for storage locations (GET /mount).

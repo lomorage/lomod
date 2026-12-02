@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/common/avutil"
-	"bitbucket.org/lomoware/lomo-backend/common/exif"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
+	"github.com/lomorage/lomod/common/avutil"
+	"github.com/lomorage/lomod/common/exif"
+	"github.com/lomorage/lomod/common/ext"
 )
 
 // PreviewRequest is the data structure for preview generation

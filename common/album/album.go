@@ -3,13 +3,13 @@ package album
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"strconv"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/types"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -492,22 +492,15 @@ func MergeAlbum(ctx context.Context, tx *sql.Tx, title string, userid int, album
 
 // DeleteAssets delete assets from album by their ID. AlbumID is -1 means delete from all albums
 func DeleteAssets(ctx context.Context, tx *sql.Tx, albumID int, assetIDs []int) error {
-	ids := ""
-	for i, id := range assetIDs {
-		ids += strconv.Itoa(id)
-		if i != len(assetIDs)-1 {
-			ids += ","
+	return dbx.ForEachInBatch(assetIDs, func(placeholders string, args []interface{}) error {
+		statement := "delete from asset_album where asset_id in (" + placeholders + ")"
+		if albumID != -1 {
+			statement += " and album_id = ?"
+			args = append(args, albumID)
 		}
-	}
-	statement := ""
-	if albumID == -1 {
-		statement = fmt.Sprintf("delete from asset_album where asset_id in (%s)", ids)
-	} else {
-		statement = fmt.Sprintf("delete from asset_album where album_id=%d and asset_id in (%s)",
-			albumID, ids)
-	}
-	_, err := tx.ExecContext(ctx, statement)
-	return err
+		_, err := tx.ExecContext(ctx, statement, args...)
+		return err
+	})
 }
 
 // AddAssets adds assets into one album

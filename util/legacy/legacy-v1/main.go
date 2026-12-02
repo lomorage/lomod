@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"io/ioutil"
 	"net/http"
 	"os"
 	"os/user"
@@ -80,7 +79,7 @@ func bootService(ctx *cli.Context) {
 	}
 }
 
-func isHidden(file os.FileInfo) bool {
+func isHidden(file interface{ Name() string }) bool {
 	return file.Name()[0:1] == "."
 }
 
@@ -189,7 +188,7 @@ func (h *fsHandler) handleGet(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *fsHandler) handleFileGet(w http.ResponseWriter, filename string) {
-	file, err := ioutil.ReadFile(filename)
+	file, err := os.ReadFile(filename)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -200,7 +199,7 @@ func (h *fsHandler) handleFileGet(w http.ResponseWriter, filename string) {
 }
 
 func (h *fsHandler) handleDirGet(w http.ResponseWriter, dir string) {
-	fileinfos, err := ioutil.ReadDir(dir)
+	fileinfos, err := os.ReadDir(dir)
 	if err != nil {
 		writeError(w, err)
 		return

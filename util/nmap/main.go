@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"io/ioutil"
 	"log"
 	"net"
 	"os"
@@ -63,7 +62,7 @@ func scanHost(host nmap.Host) []remoteHost {
 }
 
 func scanHosts(addr string) ([]remoteHost, error) {
-	tmpfile, err := ioutil.TempFile("", "scan-")
+	tmpfile, err := os.CreateTemp("", "scan-")
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +77,7 @@ func scanHosts(addr string) ([]remoteHost, error) {
 		return nil, err
 	}
 
-	content, err := ioutil.ReadFile(tmpfile.Name())
+	content, err := os.ReadFile(tmpfile.Name())
 	if err != nil {
 		return nil, err
 	}

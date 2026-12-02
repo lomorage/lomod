@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
+	"github.com/lomorage/lomod/common/dbx"
 
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"

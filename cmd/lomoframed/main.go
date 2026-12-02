@@ -4,15 +4,14 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/release"
-	"bitbucket.org/lomoware/lomo-backend/handler/lomoframe"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/release"
+	"github.com/lomorage/lomod/handler/lomoframe"
 	"github.com/sirupsen/logrus"
 	"github.com/urfave/cli"
 )
@@ -125,5 +124,5 @@ func bootService(ctx *cli.Context) error {
 
 	logrus.Printf("Start serving at ::%d", config.Port)
 
-	return http.ListenAndServe(fmt.Sprintf(":%d", config.Port), h.CreateRouter())
+	return common.NewHTTPServer(fmt.Sprintf(":%d", config.Port), h.CreateRouter()).ListenAndServe()
 }

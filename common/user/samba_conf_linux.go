@@ -2,12 +2,11 @@ package user
 
 import (
 	"bytes"
-	"io/ioutil"
 	"os"
 	"sort"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/common/cmd"
+	"github.com/lomorage/lomod/common/cmd"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -26,7 +25,7 @@ func ReloadSamba(gconf string, uc SambaUsersConf) error {
 	if err != nil {
 		return err
 	}
-	oldConf, err := ioutil.ReadFile(smbConf)
+	oldConf, err := os.ReadFile(smbConf)
 	if err != nil {
 		return err
 	}
@@ -35,7 +34,7 @@ func ReloadSamba(gconf string, uc SambaUsersConf) error {
 	}
 
 	// write to one temp file, then sudo move
-	tmp, err := ioutil.TempFile("", "samba")
+	tmp, err := os.CreateTemp("", "samba")
 	if err != nil {
 		return err
 	}

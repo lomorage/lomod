@@ -1,13 +1,13 @@
 package handler
 
 import (
-	"io/ioutil"
+	"os"
 	"path/filepath"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/mountinfo"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/mountinfo"
+	"github.com/lomorage/lomod/common/types"
 	"github.com/sirupsen/logrus"
 )
 
@@ -21,7 +21,7 @@ func umount(p string) error {
 }
 
 func listMounts(base string) (map[string]*types.MountDir, error) {
-	fis, err := ioutil.ReadDir(base)
+	fis, err := os.ReadDir(base)
 	if err != nil {
 		return nil, err
 	}

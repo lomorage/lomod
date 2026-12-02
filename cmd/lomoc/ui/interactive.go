@@ -5,7 +5,7 @@ import (
 	"os"
 	"sync"
 
-	"bitbucket.org/lomoware/lomo-backend/common/scan"
+	"github.com/lomorage/lomod/common/scan"
 	"github.com/gdamore/tcell"
 )
 

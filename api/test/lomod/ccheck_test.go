@@ -3,14 +3,13 @@ package atlomod
 import (
 	"context"
 	"fmt"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"runtime"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/testutil"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/testutil"
 	"github.com/pkg/errors"
 	. "gopkg.in/check.v1"
 )
@@ -50,7 +49,7 @@ func (ts *lomodAPISuite) TestInconsistentCheckMissPreviewFile(c *C) {
 			for _, d := range m.Days {
 				_, dir, err := common.GetUserPhotoMasterPreviewDir(getAliceHome(), y.Year, m.Month, d.Day, 0755)
 				c.Assert(err, IsNil)
-				files, err := ioutil.ReadDir(dir)
+				files, err := os.ReadDir(dir)
 				c.Assert(err, IsNil)
 				for _, file := range files {
 					c.Assert(os.Remove(filepath.Join(dir, file.Name())), IsNil)

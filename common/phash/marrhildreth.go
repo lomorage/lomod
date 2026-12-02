@@ -4,7 +4,7 @@ import (
 	"image"
 	"math"
 
-	"bitbucket.org/lomoware/lomo-backend/common/imgproc"
+	"github.com/lomorage/lomod/common/imgproc"
 )
 
 // MarrHildreth is a perceptual hash that uses the method described in

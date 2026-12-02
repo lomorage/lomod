@@ -6,7 +6,7 @@ import (
 	"net"
 	"strings"
 
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
+	"github.com/lomorage/lomod/common/dbx"
 	"github.com/miekg/dns"
 	"github.com/sirupsen/logrus"
 )

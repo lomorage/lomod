@@ -3,7 +3,6 @@ package scan
 import (
 	"fmt"
 	"io"
-	"io/ioutil"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -200,7 +199,7 @@ func (r *Runner) Start(conf Config, reportFileChan chan<- *File) (*File, error) 
 	// the 1st pass to get total numbers
 	progress := make(chan notifyStat)
 	go r.reportStats(conf.Logger, reportFileChan, progress, true)
-	r.WalkFolder(conf, ioutil.ReadDir, progress)
+	r.WalkFolder(conf, readDirFileInfos, progress)
 
 	if r.Stats.TotalDirs() == 0 && r.Stats.TotalMediaFiles() != 0 {
 		// all media files are in one root directory
@@ -222,7 +221,7 @@ func (r *Runner) Start(conf Config, reportFileChan chan<- *File) (*File, error) 
 	r.Stats.Is1stPass = false
 	progress = make(chan notifyStat)
 	go r.reportStats(conf.Logger, reportFileChan, progress, false)
-	rootFolder := r.WalkFolder(conf, ioutil.ReadDir, progress)
+	rootFolder := r.WalkFolder(conf, readDirFileInfos, progress)
 	rootFolder.Name = conf.RootFolderName
 
 	SortDesc(rootFolder)

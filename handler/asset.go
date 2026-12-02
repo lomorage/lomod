@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha1"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,20 +14,20 @@ import (
 	"strings"
 	"time"
 
-	"bitbucket.org/lomoware/lomo-backend/common"
-	"bitbucket.org/lomoware/lomo-backend/common/album"
-	"bitbucket.org/lomoware/lomo-backend/common/asset"
-	"bitbucket.org/lomoware/lomo-backend/common/check"
-	"bitbucket.org/lomoware/lomo-backend/common/dbx"
-	"bitbucket.org/lomoware/lomo-backend/common/exif"
-	"bitbucket.org/lomoware/lomo-backend/common/ext"
-	"bitbucket.org/lomoware/lomo-backend/common/geo"
-	"bitbucket.org/lomoware/lomo-backend/common/logger"
-	"bitbucket.org/lomoware/lomo-backend/common/scene"
-	"bitbucket.org/lomoware/lomo-backend/common/share"
-	"bitbucket.org/lomoware/lomo-backend/common/types"
-	"bitbucket.org/lomoware/lomo-backend/common/user"
 	"github.com/gorilla/mux"
+	"github.com/lomorage/lomod/common"
+	"github.com/lomorage/lomod/common/album"
+	"github.com/lomorage/lomod/common/asset"
+	"github.com/lomorage/lomod/common/check"
+	"github.com/lomorage/lomod/common/dbx"
+	"github.com/lomorage/lomod/common/exif"
+	"github.com/lomorage/lomod/common/ext"
+	"github.com/lomorage/lomod/common/geo"
+	"github.com/lomorage/lomod/common/logger"
+	"github.com/lomorage/lomod/common/scene"
+	"github.com/lomorage/lomod/common/share"
+	"github.com/lomorage/lomod/common/types"
+	"github.com/lomorage/lomod/common/user"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
@@ -906,7 +905,7 @@ func (h *Handler) deleteAssetByJSON(w http.ResponseWriter, r *http.Request) {
 	}
 
 	dr := &types.DeleteAssetItems{}
-	if err := json.NewDecoder(r.Body).Decode(dr); err != nil {
+	if err := common.DecodeJSONBody(w, r, dr); err != nil {
 		common.WriteError(w, err)
 		return
 	}

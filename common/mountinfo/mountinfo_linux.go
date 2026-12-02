@@ -9,7 +9,7 @@ import (
 	"strings"
 	"syscall"
 
-	"bitbucket.org/lomoware/lomo-backend/common/types"
+	"github.com/lomorage/lomod/common/types"
 )
 
 // MountTable is file having mount information
