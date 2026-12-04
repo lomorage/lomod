@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gorilla/mux"
@@ -38,6 +39,44 @@ const (
 )
 
 var dupRegex = regexp.MustCompile(common.ErrDuplicate.Error())
+
+type uploadKey struct {
+	userID int
+	hash   string
+}
+
+type uploadLock struct {
+	mu    sync.Mutex
+	users int
+}
+
+// lockUpload keeps HEAD from reading a partial file while POST or PATCH is
+// still writing it, including when an interrupted connection had bytes queued.
+func (h *Handler) lockUpload(userID int, hash string) func() {
+	key := uploadKey{userID: userID, hash: strings.ToLower(hash)}
+	h.uploadLocksMu.Lock()
+	if h.uploadLocks == nil {
+		h.uploadLocks = make(map[uploadKey]*uploadLock)
+	}
+	lock := h.uploadLocks[key]
+	if lock == nil {
+		lock = &uploadLock{}
+		h.uploadLocks[key] = lock
+	}
+	lock.users++
+	h.uploadLocksMu.Unlock()
+
+	lock.mu.Lock()
+	return func() {
+		lock.mu.Unlock()
+		h.uploadLocksMu.Lock()
+		lock.users--
+		if lock.users == 0 {
+			delete(h.uploadLocks, key)
+		}
+		h.uploadLocksMu.Unlock()
+	}
+}
 
 func (h *Handler) createAsset(w http.ResponseWriter, r *http.Request) {
 	h.saveAsset(w, r, &types.LastSavedAsset{FinalSHA: mux.Vars(r)["sha1"]})
@@ -114,6 +153,10 @@ func (h *Handler) saveAsset(w http.ResponseWriter, r *http.Request, savedAsset *
 	extID, err := ext.GetExtID(extension)
 	if err != nil {
 		common.WriteError(w, common.ErrNotImplementedFormat, "extension: "+extension)
+		return
+	}
+	defer h.lockUpload(wl.Userid, savedAsset.FinalSHA)()
+	if r.Context().Err() != nil {
 		return
 	}
 
@@ -728,6 +771,10 @@ func (h *Handler) getAssetHashInfo(w http.ResponseWriter, r *http.Request) {
 		homeDir string
 	)
 	id := mux.Vars(r)["sha1"]
+	defer h.lockUpload(wl.Userid, id)()
+	if r.Context().Err() != nil {
+		return
+	}
 	var repair *asset.Repair
 	err := dbx.InQuery(h.db, func(ctx context.Context, tx *sql.Tx) error {
 		_, _, err := asset.GetAssetIDByHash(ctx, tx, wl.Userid, id)

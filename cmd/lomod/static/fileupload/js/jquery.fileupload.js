@@ -406,10 +406,10 @@
           return;
         }
         data._time = now;
-        loaded =
+        loaded = Math.min(data._progress.total,
           Math.floor(
             (e.loaded / e.total) * (data.chunkSize || data._progress.total)
-          ) + (data.uploadedBytes || 0);
+          ) + (data.uploadedBytes || 0));
         // Add the difference from the previously loaded state
         // to the global loaded counter:
         this._progress.loaded += loaded - data._progress.loaded;
@@ -992,9 +992,17 @@
         aborted,
         slot,
         pipe,
+        queuedUpload,
+        reserved = false,
         options = that._getAJAXSettings(data),
+        reserve = function() {
+          if (!reserved) {
+            reserved = true;
+            that._sending += 1;
+          }
+        },
         send = function() {
-          that._sending += 1;
+          reserve();
           // Set timer for bitrate progress calculation:
           options._bitrateTimer = new that._BitrateTimer();
 
@@ -1008,6 +1016,7 @@
                   options
                 ) === false) &&
                 that._getXHRPromise(false, options.context, aborted)) ||
+              (options.existingAsset && $.Deferred().resolve(options.existingAsset, 'success').promise()) ||
               that._chunkedUpload(options) ||
               $.ajax(options)
             )
@@ -1050,45 +1059,84 @@
               });
           return jqXHR;
         };
-        //hack
         var sendWrap = function() {
-          var dfd = $.Deferred()
-          var prom = dfd.then(send);
-          
+          reserve();
+          var dfd = $.Deferred();
+          var prom = dfd.then(send, function(xhr, status, error) {
+            aborted = [xhr, status, error];
+            return jqXHR || send();
+          });
           var reader = new FileReader();
-          var file = options.files[0]
-          var CHUNK_SIZE = 10*1024*1024;
-          var offset = 0;
-          var sha1 = CryptoJS.algo.SHA1.create();
-          reader.onload = function (f) {
-            var filedata = CryptoJS.lib.WordArray.create(this.result);
-            sha1.update(filedata);
-            offset += CHUNK_SIZE;
-            seek();
-          }
+          var file = options.files[0];
+          var probe;
+          var chunkSize = 10 * 1024 * 1024;
+          reader.onerror = function() { dfd.reject(null, 'error', 'Could not read the file'); };
 
-          function seek() {
-            if (offset >= file.size) {
-              var sha1_hash = sha1.finalize();
-              options.url = options.url + "/" + sha1_hash.toString();
-              options.url += "?" + "ext=" + file.name.split('.').pop().toLowerCase();
-              var lastModified = file.lastModified || file.lastModifiedDate;
-              options.url += "&modifiedtime=" +(new Date(lastModified)).toISOString();
-              dfd.resolve()
-              return
+          function hashPrefix(size, done) {
+            var offset = 0;
+            var sha1 = CryptoJS.algo.SHA1.create();
+            function next() {
+              if (aborted) return;
+              if (offset === size) {
+                done(sha1.finalize().toString());
+                return;
+              }
+              var end = Math.min(offset + chunkSize, size);
+              reader.onload = function() {
+                sha1.update(CryptoJS.lib.WordArray.create(this.result));
+                offset = end;
+                next();
+              };
+              reader.readAsArrayBuffer(file.slice(offset, end));
             }
-            var slice = file.slice(offset, offset + CHUNK_SIZE);
-            reader.readAsArrayBuffer(slice);
+            next();
           }
 
-          seek();
+          hashPrefix(file.size, function(hash) {
+            var assetUrl = options.url + '/' + hash;
+            var modified = new Date(file.lastModified || file.lastModifiedDate);
+            options.url = assetUrl + '?ext=' + encodeURIComponent(file.name.split('.').pop().toLowerCase()) +
+              '&modifiedtime=' + modified.toISOString();
+            if (!options.resumeFolderUpload) {
+              dfd.resolve();
+              return;
+            }
+            probe = $.ajax({url: assetUrl, type: 'HEAD'}).done(function(result, status, xhr) {
+              if (aborted) return;
+              if (xhr.status === 200) {
+                options.existingAsset = {Hash: hash, Name: file.name, Existing: true};
+                dfd.resolve();
+                return;
+              }
+              var match = /^size=(\d+),\s*sha1=([a-f0-9]{40})$/i.exec(xhr.getResponseHeader('If-Match') || '');
+              var size = match && Number(match[1]);
+              if (xhr.status !== 206 || !size || size >= file.size) {
+                dfd.resolve();
+                return;
+              }
+              hashPrefix(size, function(prefix) {
+                if (prefix === match[2].toLowerCase()) {
+                  options.type = 'PATCH';
+                  options.data = file.slice(size);
+                  options.headers['If-Match'] = 'size=' + size + ', sha1=' + prefix;
+                  options.uploadedBytes = size;
+                  options.chunkSize = file.size - size;
+                }
+                dfd.resolve();
+              });
+            }).fail(function(xhr, status, error) {
+              if (aborted) return;
+              if (xhr.status === 404) dfd.resolve();
+              else dfd.reject(xhr, status, error);
+            });
+          });
 
           prom.abort = function() {
             aborted = [undefined, 'abort', 'abort'];
             if (!jqXHR) {
-              if (dfd) {
-                dfd.rejectWith(options.context, aborted);
-              }
+              if (reader.readyState === FileReader.LOADING) reader.abort();
+              if (probe) probe.abort();
+              dfd.rejectWith(options.context, aborted);
               return send();
             }
             return jqXHR.abort();
@@ -1101,12 +1149,17 @@
         (this.options.limitConcurrentUploads &&
           this.options.limitConcurrentUploads <= this._sending)
       ) {
+        var startQueuedUpload = function() {
+          if (aborted) return jqXHR || send();
+          queuedUpload = sendWrap();
+          return queuedUpload;
+        };
         if (this.options.limitConcurrentUploads > 1) {
           slot = $.Deferred();
           this._slots.push(slot);
-          pipe = slot.then(send);
+          pipe = slot.then(startQueuedUpload);
         } else {
-          this._sequence = this._sequence.then(send, send);
+          this._sequence = this._sequence.then(startQueuedUpload, startQueuedUpload);
           pipe = this._sequence;
         }
         // Return the piped Promise object, enhanced with an abort method,
@@ -1115,6 +1168,7 @@
         pipe.abort = function() {
           aborted = [undefined, 'abort', 'abort'];
           if (!jqXHR) {
+            if (queuedUpload) return queuedUpload.abort();
             if (slot) {
               slot.rejectWith(options.context, aborted);
             }
