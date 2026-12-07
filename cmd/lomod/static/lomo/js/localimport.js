@@ -307,6 +307,10 @@ function scanPath(path) {
     var gen = ++requestGeneration; // invalidates any poll chain still in flight from before
     resetResults();
     setBusy(true);
+    startScan(gen, path);
+}
+
+function startScan(gen, path) {
     var progressEl = $id('localimport-scan-progress');
     showProgress(progressEl, 0, 0, polyglot.t('LocalImportScanning'));
 
@@ -314,10 +318,26 @@ function scanPath(path) {
         .done(function () { pollScan(gen, path); })
         .fail(function (xhr) {
             if (gen !== requestGeneration) { return; }
-            setBusy(false);
-            hideProgress(progressEl);
-            showStatus($id('localimport-scan-status'), extractErrorText(xhr), 'error');
+            if (xhr.status === 503) {
+                showProgress(progressEl, 0, 0, polyglot.t('LocalImportWaitingForScanSlot'));
+                pollTimer = setTimeout(function () { waitForScanSlot(gen, path); }, POLL_INTERVAL_MS);
+                return;
+            }
+            scanFailed(gen, xhr);
         });
+}
+
+function waitForScanSlot(gen, path) {
+    getStatus()
+        .done(function (st) {
+            if (gen !== requestGeneration) { return; }
+            if (st.Scan.Running || st.Import.Running) {
+                pollTimer = setTimeout(function () { waitForScanSlot(gen, path); }, POLL_INTERVAL_MS);
+                return;
+            }
+            startScan(gen, path);
+        })
+        .fail(function (xhr) { scanFailed(gen, xhr); });
 }
 
 function pollScan(gen, path) {
@@ -692,6 +712,7 @@ $(function () {
     });
 
     function scanCurrentPath() {
+        if ($id('localimport-scan-btn').disabled) { return; }
         var path = pathInput.value.trim();
         if (path) {
             scanPath(path);
