@@ -68,6 +68,11 @@
               <span>{{gettext "Add files..."}}</span>
               <input type="file" name="files[]" multiple />
             </span>
+            <span class="btn btn-success fileinput-button">
+              <i class="glyphicon glyphicon-folder-open"></i>
+              <span>Choose folder...</span>
+              <input type="file" name="files[]" webkitdirectory directory multiple />
+            </span>
             <!--
             <button type="submit" class="btn btn-primary start">
               <i class="glyphicon glyphicon-upload"></i>
@@ -104,6 +109,25 @@
             <div class="progress-extended">&nbsp;</div>
           </div>
         </div>
+        <fieldset id="folder-import-preview" hidden>
+          <legend>Preview folder import</legend>
+          <label for="folder-album-mode">Album names</label>
+          <select id="folder-album-mode">
+            <option value="path">Keep folder paths (recommended)</option>
+            <option value="leaf">Use only the last folder name</option>
+          </select>
+          <label id="folder-source-label">Source label (optional)
+            <input id="folder-source" type="text" placeholder="e.g. Old laptop" />
+          </label>
+          <p>Paths start at the selected folder. Albums with matching names are reused.</p>
+          <p>To continue an interrupted upload, select the same folder again.</p>
+          <p id="folder-import-summary" role="status"></p>
+          <details><summary>Review album names and file counts</summary><ul id="folder-import-albums"></ul></details>
+          <button type="button" id="folder-import-start" class="btn btn-primary">Start folder upload</button>
+          <button type="button" id="folder-import-discard" class="btn btn-default">Discard selection</button>
+        </fieldset>
+        <p id="folder-import-status" role="status"></p>
+        <ul id="folder-import-errors" role="alert"></ul>
         <!-- The table listing the files available for upload/download -->
         <table role="presentation" class="table table-striped">
           <tbody class="files"></tbody>

@@ -124,6 +124,8 @@ type Handler struct {
 	lastBackup         map[string]types.BackupResult
 
 	uploadCh         chan struct{}
+	uploadLocksMu    sync.Mutex
+	uploadLocks      map[uploadKey]*uploadLock
 	previewCh        chan struct{}
 	previewWaitCh    chan struct{}
 	backupCh         chan struct{}
