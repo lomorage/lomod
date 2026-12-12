@@ -1,0 +1,158 @@
+# Microsoft Store (MSIX) edition of the Windows app: cross-builds the Store launcher
+# (installers/windows/msstore/launcher), packs an UNSIGNED MSIX around the published windows-cli
+# release's lomod, then installs it on a real Windows runner and smoke-tests it.
+#
+# Signing: the uploaded .msix is unsigned -- the Microsoft Store re-signs submissions. To install
+# it here, a COPY is signed with a throwaway self-signed certificate generated inside this job
+# and deleted at the end. There are no signing secrets, and none should ever be added.
+#
+# The payload is the release lomorage.com/release.json points at (windows-cli), like the
+# windows-installer job in ci.yml: what's new and under test here is the launcher and packaging.
+name: Windows Store MSIX
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "installers/windows/msstore/**"
+      - ".github/workflows/build-windows-msix.yml"
+  pull_request:
+    paths:
+      - "installers/windows/msstore/**"
+      - ".github/workflows/build-windows-msix.yml"
+
+permissions:
+  contents: read
+
+env:
+  GOFLAGS: ""
+  LAUNCHER_DIR: installers/windows/msstore/launcher
+
+jobs:
+  launcher:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      payload_version: ${{ steps.release.outputs.version }}
+      msix_version: ${{ steps.release.outputs.msix_version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: installers/windows/msstore/launcher/go.mod
+          cache-dependency-path: installers/windows/msstore/launcher/go.sum
+
+      - name: Vet and unit tests
+        working-directory: ${{ env.LAUNCHER_DIR }}
+        run: |
+          go vet ./...
+          GOOS=windows GOARCH=amd64 go vet ./...
+          go test -count=1 ./...
+
+      - name: Release to package
+        id: release
+        working-directory: ${{ env.LAUNCHER_DIR }}
+        run: |
+          version="$(curl -fsSL https://lomorage.com/release.json | jq -r '."windows-cli".Version')"
+          msix_version="$(go run ./cmd/msixver "$version")"
+          echo "payload $version -> MSIX $msix_version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "msix_version=$msix_version" >> "$GITHUB_OUTPUT"
+
+      - name: Cross-build lomorage.exe
+        working-directory: ${{ env.LAUNCHER_DIR }}
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+          PAYLOAD_VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          go build -trimpath -ldflags "-s -w -H windowsgui -X main.version=$PAYLOAD_VERSION" -o "$GITHUB_WORKSPACE/lomorage.exe" .
+          file "$GITHUB_WORKSPACE/lomorage.exe"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lomorage-launcher
+          path: lomorage.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  msix:
+    needs: launcher
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PAYLOAD_VERSION: ${{ needs.launcher.outputs.payload_version }}
+      MSIX_VERSION: ${{ needs.launcher.outputs.msix_version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: lomorage-launcher
+          path: launcher-bin
+
+      - name: Download the windows-cli payload and check its SHA256
+        shell: pwsh
+        run: |
+          $rel = (Invoke-RestMethod https://lomorage.com/release.json).'windows-cli'
+          if ($rel.Version -ne $env:PAYLOAD_VERSION) { throw "release.json changed mid-run" }
+          curl.exe -fsSL -o payload.zip $rel.URL
+          $hash = (Get-FileHash -Algorithm SHA256 payload.zip).Hash
+          if ($hash -ne $rel.SHA256.ToUpper()) { throw "payload SHA256 mismatch" }
+          "payload $($rel.Version) OK"
+
+      - name: Pack the unsigned MSIX
+        shell: pwsh
+        run: ./installers/windows/msstore/build-msix.ps1 -PayloadZip payload.zip -LauncherExe launcher-bin/lomorage.exe -Version $env:MSIX_VERSION -OutDir out
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lomorage-msix-unsigned
+          path: out/*.msix
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Test-sign a copy with a throwaway certificate
+        shell: pwsh
+        run: |
+          $msix = Get-ChildItem out/*.msix | Select-Object -First 1
+          New-Item -ItemType Directory -Force test-signed | Out-Null
+          $copy = Join-Path (Resolve-Path test-signed) $msix.Name
+          Copy-Item $msix.FullName $copy
+          [xml]$m = Get-Content out/stage/AppxManifest.xml
+          $subject = $m.Package.Identity.Publisher
+          $ext = @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $subject -KeyUsage DigitalSignature -FriendlyName "Lomorage CI throwaway" -CertStoreLocation Cert:\CurrentUser\My -TextExtension $ext -NotAfter (Get-Date).AddDays(1)
+          $cer = Join-Path $env:RUNNER_TEMP "ci-throwaway.cer"
+          Export-Certificate -Cert $cert -FilePath $cer | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          "THROWAWAY_THUMBPRINT=$($cert.Thumbprint)" >> $env:GITHUB_ENV
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
+          & $signtool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint $copy
+          if ($LASTEXITCODE -ne 0) { throw "test signing failed" }
+
+      - name: Smoke test (install, launch, upload a synthetic photo, uninstall)
+        shell: powershell
+        run: |
+          $msix = Get-ChildItem test-signed/*.msix | Select-Object -First 1
+          & .\installers\windows\msstore\smoke-test.ps1 -Msix $msix.FullName -EvidenceDir evidence
+
+      - name: Remove the throwaway certificate
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:THROWAWAY_THUMBPRINT) {
+            Get-ChildItem Cert:\CurrentUser\My, Cert:\LocalMachine\TrustedPeople | Where-Object Thumbprint -eq $env:THROWAWAY_THUMBPRINT | Remove-Item -Force
+          }
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: msix-smoke-evidence
+          path: |
+            evidence/
+            out/stage/AppxManifest.xml
+          if-no-files-found: warn
+          retention-days: 14
