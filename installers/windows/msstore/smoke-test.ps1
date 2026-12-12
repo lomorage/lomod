@@ -123,6 +123,197 @@ function Open-InEdge($url) {
     return [IntPtr]::Zero
 }
 
+
+# ---- Install directory baseline (relative path + size + SHA256) ----
+function Get-InstallSnapshot($root) {
+    $snap = @{}
+    $hashed = $true
+    $rootFull = (Get-Item -LiteralPath $root).FullName.TrimEnd('\')
+    foreach ($f in @(Get-ChildItem -LiteralPath $rootFull -Recurse -File -Force -ErrorAction Stop)) {
+        $rel = $f.FullName.Substring($rootFull.Length).TrimStart('\')
+        $sig = $null
+        if ($hashed) {
+            try { $sig = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256 -ErrorAction Stop).Hash }
+            catch {
+                $hashed = $false
+                Warn "cannot hash files under $rootFull ($($_.Exception.Message)); using size + LastWriteTimeUtc instead"
+            }
+        }
+        if (-not $hashed) { $sig = "mtime:" + $f.LastWriteTimeUtc.Ticks }
+        $snap[$rel] = "{0}|{1}" -f $f.Length, $sig
+    }
+    return $snap
+}
+
+# Returns the list of differences (added/removed/changed); empty means identical.
+function Compare-InstallSnapshot($before, $after) {
+    $diff = @()
+    foreach ($k in $before.Keys) {
+        if (-not $after.ContainsKey($k)) { $diff += "removed $k" }
+        elseif ($after[$k] -ne $before[$k]) { $diff += "changed $k" }
+    }
+    foreach ($k in $after.Keys) { if (-not $before.ContainsKey($k)) { $diff += "added $k" } }
+    return $diff
+}
+
+# ---- Console/terminal windows out of the way ----
+function Minimize-Consoles {
+    foreach ($n in "WindowsTerminal", "OpenConsole", "conhost", "powershell", "pwsh", "cmd") {
+        foreach ($p in @(Get-Process -Name $n -ErrorAction SilentlyContinue)) {
+            if ($p.MainWindowHandle -ne 0) { [void][Smoke.Win32]::ShowWindow($p.MainWindowHandle, 6) }   # SW_MINIMIZE
+        }
+    }
+    Start-Sleep -Seconds 1
+}
+
+# Opens Start and searches for "Lomorage", so the screenshot shows whether it is installed.
+function Shot-StartSearch($name, $what) {
+    try {
+        Minimize-Consoles
+        Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        [System.Windows.Forms.SendKeys]::SendWait("^{ESC}")
+        Start-Sleep -Seconds 2
+        [System.Windows.Forms.SendKeys]::SendWait("Lomorage")
+        Start-Sleep -Seconds 3
+        [void](Save-Screen $name $what)
+        [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+        Start-Sleep -Seconds 1
+    } catch { Warn "SCREENSHOT $name.png ($what) failed: $($_.Exception.Message)" }
+}
+
+# ---- Tray: make the launcher's icon always visible, or open the overflow ----
+function Show-TrayIcon {
+    $promoted = 0
+    $key = "HKCU:\Control Panel\NotifyIconSettings"
+    try {
+        foreach ($k in @(Get-ChildItem $key -ErrorAction SilentlyContinue)) {
+            $p = Get-ItemProperty $k.PSPath -ErrorAction SilentlyContinue
+            if ($p.ExecutablePath -and $p.ExecutablePath -like "*\lomorage.exe") {
+                Set-ItemProperty $k.PSPath -Name IsPromoted -Value 1 -Type DWord
+                $promoted++
+                Log "tray: set IsPromoted=1 for $($p.ExecutablePath)"
+            }
+        }
+    } catch { Warn "tray: NotifyIconSettings not usable: $($_.Exception.Message)" }
+    if ($promoted -gt 0) { Start-Sleep -Seconds 2; return "promoted" }
+
+    # Fallback: open the hidden-icons flyout with UI Automation.
+    try {
+        Add-Type -AssemblyName UIAutomationClient
+        Add-Type -AssemblyName UIAutomationTypes
+        $tray = [Smoke.Win32]::FindWindow("Shell_TrayWnd", [IntPtr]::Zero)
+        $root = [System.Windows.Automation.AutomationElement]::FromHandle($tray)
+        $btnType = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+        foreach ($b in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnType)) {
+            $nm = $b.Current.Name
+            $aid = $b.Current.AutomationId
+            if ($aid -eq "SystemTrayIcon" -and $nm -match "hidden|overflow|Show") {
+                $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+                Log "tray: opened the hidden icons flyout ('$nm')"
+                Start-Sleep -Seconds 2
+                return "overflow"
+            }
+        }
+        $names = @($root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $btnType) | ForEach-Object { "$($_.Current.AutomationId):$($_.Current.Name)" })
+        Warn "tray: no Lomorage NotifyIconSettings entry and no overflow button found; taskbar buttons: $($names -join ' | ')"
+    } catch { Warn "tray: UI Automation failed: $($_.Exception.Message)" }
+    return "none"
+}
+
+# Captures the taskbar, plus the overflow flyout above it when it is open.
+function Shot-Tray($name, $what) {
+    try {
+        $tray = [Smoke.Win32]::FindWindow("Shell_TrayWnd", [IntPtr]::Zero)
+        if ($tray -eq [IntPtr]::Zero) { Warn "SCREENSHOT $name.png ($what): taskbar not found"; return (Save-Screen $name "$what - FALLBACK") }
+        $r = New-Object Smoke.Win32+RECT
+        [void][Smoke.Win32]::GetWindowRect($tray, [ref]$r)
+        $top = $r.Top
+        $fly = [Smoke.Win32]::FindWindow("TopLevelWindowForOverflowXamlIsland", [IntPtr]::Zero)
+        if ($fly -ne [IntPtr]::Zero) {
+            $fr = New-Object Smoke.Win32+RECT
+            if ([Smoke.Win32]::GetWindowRect($fly, [ref]$fr) -and $fr.Bottom -gt $fr.Top) { $top = [Math]::Min($top, $fr.Top); $what = "$what, with the hidden icons flyout" }
+        }
+        $vs = [System.Windows.Forms.SystemInformation]::VirtualScreen
+        return (Save-Screen $name $what $r.Left ([Math]::Max($top, $vs.Top)) ($r.Right - $r.Left) ($r.Bottom - [Math]::Max($top, $vs.Top)))
+    } catch { Warn "SCREENSHOT $name.png ($what) failed: $($_.Exception.Message)"; return $false }
+}
+
+# ---- Chrome DevTools Protocol (minimal client) ----
+$script:cdpId = 0
+function Cdp-Recv($ws) {
+    $buf = New-Object byte[] 1048576
+    $ms = New-Object System.IO.MemoryStream
+    do {
+        $seg = New-Object System.ArraySegment[byte] -ArgumentList (, $buf)
+        $res = $ws.ReceiveAsync($seg, [Threading.CancellationToken]::None).GetAwaiter().GetResult()
+        $ms.Write($buf, 0, $res.Count)
+    } while (-not $res.EndOfMessage)
+    return [Text.Encoding]::UTF8.GetString($ms.ToArray())
+}
+function Cdp-Send($ws, $method, $params) {
+    $script:cdpId++
+    $id = $script:cdpId
+    $msg = @{ id = $id; method = $method; params = $params } | ConvertTo-Json -Compress -Depth 10
+    $bytes = [Text.Encoding]::UTF8.GetBytes($msg)
+    $seg = New-Object System.ArraySegment[byte] -ArgumentList (, $bytes)
+    $ws.SendAsync($seg, [System.Net.WebSockets.WebSocketMessageType]::Text, $true, [Threading.CancellationToken]::None).GetAwaiter().GetResult() | Out-Null
+    for ($i = 0; $i -lt 200; $i++) {
+        $m = Cdp-Recv $ws | ConvertFrom-Json
+        if ($m.id -eq $id) { return $m }
+    }
+    throw "no CDP reply to $method"
+}
+function Cdp-Eval($ws, $expr) {
+    $m = Cdp-Send $ws "Runtime.evaluate" @{ expression = $expr; returnByValue = $true; awaitPromise = $true }
+    if ($m.error) { throw "CDP error: $($m.error.message)" }
+    return $m.result.result.value
+}
+
+# Opens Edge with CDP, signs the web UI in as the test user by putting the API login's token in
+# sessionStorage (what static/lomo/js/login.js stores after the login form), opens /gallery and
+# waits for a thumbnail to load. Returns the Edge window handle.
+function Open-GalleryLoggedIn($user, $token, $userid) {
+    $edge = Find-Edge
+    if (-not $edge) { Warn "Microsoft Edge not found"; return [IntPtr]::Zero }
+    Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 1
+    $port = 9223
+    $profile = Join-Path $env:RUNNER_TEMP ("edge-smoke-" + [guid]::NewGuid().ToString("N"))
+    $edgeArgs = @("--user-data-dir=$profile", "--no-first-run", "--no-default-browser-check", "--start-maximized", "--remote-debugging-port=$port", "--new-window", "$base/")
+    Start-Process $edge -ArgumentList $edgeArgs | Out-Null
+    $hwnd = [IntPtr]::Zero
+    for ($i = 0; $i -lt 30 -and $hwnd -eq [IntPtr]::Zero; $i++) {
+        Start-Sleep -Seconds 1
+        $w = @(Get-Process msedge -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 })
+        if ($w.Count -gt 0) { $hwnd = $w[0].MainWindowHandle }
+    }
+    try {
+        $target = $null
+        for ($i = 0; $i -lt 20 -and -not $target; $i++) {
+            try { $pages = @(Invoke-RestMethod -Uri "http://127.0.0.1:$port/json" -TimeoutSec 3 | ForEach-Object { $_ }); $target = (@($pages | Where-Object { $_.type -eq "page" -and $_.url -like "$base*" }) | Select-Object -First 1) } catch { }
+            if (-not $target) { Start-Sleep -Seconds 1 }
+        }
+        if (-not $target) { throw "no debuggable Edge page at $base" }
+        $ws = New-Object System.Net.WebSockets.ClientWebSocket
+        $ws.ConnectAsync([Uri]$target.webSocketDebuggerUrl, [Threading.CancellationToken]::None).GetAwaiter().GetResult() | Out-Null
+        $js = "sessionStorage.setItem('token', " + ($token | ConvertTo-Json) + "); sessionStorage.setItem('userid', " + (([string]$userid) | ConvertTo-Json) + "); sessionStorage.setItem('username', " + ($user | ConvertTo-Json) + "); location.href = '/gallery'; 'ok'"
+        [void](Cdp-Eval $ws $js)
+        $state = ""
+        for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Seconds 1
+            try {
+                $state = Cdp-Eval $ws "location.pathname + ' thumbnails=' + document.querySelectorAll('#links img').length + ' loaded=' + Array.from(document.querySelectorAll('#links img')).filter(function(i){return i.complete && i.naturalWidth > 0}).length"
+            } catch { $state = "evaluating: $($_.Exception.Message)" }
+            if ($state -match "loaded=([1-9]\d*)") { break }
+        }
+        Log "gallery in Edge: $state"
+        if ($state -notmatch "loaded=([1-9]\d*)") { Warn "SCREENSHOT 04-gallery-after-upload.png: no loaded thumbnail after 30s ($state)" }
+        $ws.Dispose()
+    } catch { Warn "logging the web UI in through CDP failed: $($_.Exception.Message)" }
+    Start-Sleep -Seconds 2
+    if ($hwnd -ne [IntPtr]::Zero) { (Get-Process msedge -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1).MainWindowHandle } else { $hwnd }
+}
+
 function Wait-Status([int]$Seconds) {
     for ($i = 0; $i -lt $Seconds; $i++) {
         try {
@@ -170,7 +361,6 @@ Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAct
 if (Wait-Status 1) { Fatal "port $Port already answers before install; the runner is not clean" }
 
 # 1. Install
-$installedAt = Get-Date
 Add-AppxPackage -Path $Msix
 $pkg = Get-AppxPackage -Name $IdentityName
 if (-not $pkg) { Fatal "package $IdentityName not installed" }
@@ -178,8 +368,10 @@ Ok "installed $($pkg.PackageFullName) at $($pkg.InstallLocation)"
 $appId = (Get-AppxPackageManifest $pkg).Package.Applications.Application.Id
 $installFiles = @(Get-ChildItem -Recurse -File $pkg.InstallLocation).Count
 Log "files in package: $installFiles"
+$baseline = Get-InstallSnapshot $pkg.InstallLocation
+Log "install directory baseline: $($baseline.Count) files (relative path, size, SHA256)"
 if (Test-Path (Join-Path $pkg.InstallLocation "lomod\lomoupg.exe")) { Bad "lomoupg.exe is in the Store package" } else { Ok "no lomoupg.exe in the package" }
-[void](Save-Screen "01-installed" "desktop right after install (the Start menu entry is not opened here)")
+Shot-StartSearch "01-installed" "Start menu search for Lomorage right after install (expect the Lomorage app listed)"
 
 # 2. Launch through the app's AUMID, as the Start menu does
 Start-Process "explorer.exe" "shell:AppsFolder\$($pkg.PackageFamilyName)!$appId"
@@ -202,7 +394,8 @@ Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAct
 Start-Sleep -Seconds 1
 $hwnd = Open-InEdge "$base/"
 [void](Shot-Window "02-webui" "Lomorage web UI at $base/ in Edge (first-run setup page)" $hwnd)
-[void](Shot-Taskbar "03-taskbar-tray" "taskbar with the notification area; the Lomorage tray icon may be in the overflow flyout")
+$trayHow = Show-TrayIcon
+[void](Shot-Tray "03-taskbar-tray" "taskbar with the notification area, Lomorage tray icon ($trayHow)")
 
 # 3. Upload a synthetic photo through lomod's API
 $dataDir = Join-Path ([Environment]::GetFolderPath("MyPictures")) "Lomorage"
@@ -218,7 +411,9 @@ $userBody = @{ Name = $user; Password = $pass } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri "$base/user" -Headers @{ Authorization = "token=$adminToken" } -ContentType "application/json" -Body $userBody | Out-Null
 Ok "created throwaway user $user"
 $basic = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("${user}:${pass}:msix-smoke"))
-$token = (Invoke-RestMethod -Uri "$base/login" -Headers @{ Authorization = "Basic $basic" }).Token
+$loginResp = Invoke-RestMethod -Uri "$base/login" -Headers @{ Authorization = "Basic $basic" }
+$token = $loginResp.Token
+$userid = $loginResp.Userid
 if (-not $token) { Fatal "login returned no token" }
 Ok "logged in"
 
@@ -248,21 +443,22 @@ $onDisk = @(Get-ChildItem $dataDir -Recurse -File -ErrorAction SilentlyContinue 
     Where-Object { (Get-FileHash -Algorithm SHA1 $_.FullName).Hash.ToLower() -eq $sha1 })
 if ($onDisk.Count -ge 1) { Ok "stored on disk: $($onDisk[0].FullName)" } else { Bad "uploaded photo not found under $dataDir" }
 
-$newer = @(Get-ChildItem -Recurse -File $pkg.InstallLocation | Where-Object { $_.LastWriteTime -gt $installedAt })
-$now = @(Get-ChildItem -Recurse -File $pkg.InstallLocation).Count
-if ($newer.Count -eq 0 -and $now -eq $installFiles) { Ok "nothing written to the install directory" } else { Bad "install directory changed: $($newer.FullName -join ', ')" }
+$after = Get-InstallSnapshot $pkg.InstallLocation
+$diff = @(Compare-InstallSnapshot $baseline $after)
+if ($diff.Count -eq 0) { Ok "install directory unchanged since install ($($after.Count) files, same relative paths, sizes and content)" } else { Bad "install directory changed since install ($($diff.Count)): $($diff -join ', ')" }
 
 Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 1
-$hwnd = Open-InEdge "$base/gallery"
-[void](Shot-Window "04-gallery-after-upload" "Lomorage gallery at $base/gallery after the upload" $hwnd)
+$hwnd = Open-GalleryLoggedIn $user $token $userid
+[void](Shot-Window "04-gallery-after-upload" "Lomorage gallery at $base/gallery, logged in as $user, after the upload" $hwnd)
 
 # 4. A second launch must not start a second launcher
 Start-Process "explorer.exe" "shell:AppsFolder\$($pkg.PackageFamilyName)!$appId"
 Start-Sleep -Seconds 8
 $n = @(Get-Process -Name lomorage -ErrorAction SilentlyContinue).Count
 if ($n -eq 1) { Ok "second launch kept a single launcher" } else { Bad "$n launcher processes after a second launch" }
-[void](Shot-Taskbar "05-taskbar-second-launch" "taskbar after the second launch (a single launcher)")
+$trayHow = Show-TrayIcon
+[void](Shot-Tray "05-taskbar-second-launch" "taskbar after the second launch (a single launcher), Lomorage tray icon ($trayHow)")
 
 # 5. Uninstall
 Collect-Logs $pkg $dataDir
@@ -273,7 +469,7 @@ Remove-AppxPackage -Package $pkg.PackageFullName
 if (Get-AppxPackage -Name $IdentityName) { Bad "package still installed after Remove-AppxPackage" } else { Ok "uninstalled" }
 if (Wait-Status 3) { Bad "something still answers on port $Port after uninstall" } else { Ok "port $Port is free after uninstall" }
 if ($onDisk.Count -ge 1 -and (Test-Path $onDisk[0].FullName)) { Ok "the user's photo library survives uninstall" } else { Bad "photo library gone after uninstall" }
-[void](Save-Screen "06-uninstalled" "desktop after uninstall")
+Shot-StartSearch "06-uninstalled" "Start menu search for Lomorage after uninstall (expect no Lomorage app)"
 
 Log ""
 if ($script:failures -gt 0) { throw "$($script:failures) smoke check(s) failed" }
