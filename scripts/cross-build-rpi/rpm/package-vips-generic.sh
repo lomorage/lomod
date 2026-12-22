@@ -38,7 +38,7 @@ grep -rlZ '^#!/usr/bin/python$' "$BUILDROOT/usr/local/bin" 2>/dev/null | \
 sed "s/%{_lomo_vips_version}/$VIPS_VERSION/; s/%{_lomo_vips_release}/$PKG_RELEASE/; s|%{_lomo_buildroot}|/work/buildroot|; s|%{_lomo_requires}|$REQUIRES|" \
   "$REPO/scripts/cross-build-rpi/rpm/lomo-vips.spec.in" > "$BUILDROOT.spec"
 
-docker run --rm \
+docker run --rm --platform linux/amd64 \
   -v "$BUILDROOT:/work/buildroot:ro" \
   -v "$BUILDROOT.spec:/work/lomo-vips.spec:ro" \
   -v "$OUT:/work/out" \

@@ -19,23 +19,29 @@
 # publish-vips-debian.sh for lomo-vips, plus the debian/ apt repo tooling in
 # lomoware.github.io. This script only fills releases/.
 #
-# Run from WSL2 (needs docker, plus the one-time cross-gcc/sysroot setup
-# in README.md's "One-time setup" section).
+# Run from the Linux build host: WSL2 Ubuntu, or the Mac's Lima VM `lomod`
+# (see README.md). Needs docker, plus the one-time cross-gcc/sysroot setup.
 set -ex
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 REPO="$(cd .. && cd .. && pwd)"
 
 build_image_if_missing() {
-  local image="$1" dockerfile="$2" context="$3"
-  docker image inspect "$image" >/dev/null 2>&1 || \
+  local image="$1" dockerfile="$2" context="$3" platform="${4:-}"
+  docker image inspect "$image" >/dev/null 2>&1 && return 0
+  # amd64 images must stay amd64 on the arm64 Mac VM. Without --platform,
+  # docker builds them for the host and the package is the wrong arch.
+  if [ -n "$platform" ]; then
+    docker build --platform "$platform" -t "$image" -f "$dockerfile" "$context"
+  else
     docker build -t "$image" -f "$dockerfile" "$context"
+  fi
 }
 
 # --- Debian-family binaries ---
 bash build.sh arm64
 bash build.sh armhf
-build_image_if_missing lomod-amd64-buster-build amd64/Dockerfile.buster-build amd64
+build_image_if_missing lomod-amd64-buster-build amd64/Dockerfile.buster-build amd64 linux/amd64
 bash amd64/build.sh
 
 # --- .deb packaging (armhf/arm64/amd64) ---
@@ -87,7 +93,7 @@ bash amd64/build-vips-ubuntu.sh noble ubuntu:24.04
 bash rpm/package-fedora.sh
 
 # --- RPM: Rocky Linux 9 ---
-build_image_if_missing lomo-vips-rocky9-build rpm/Dockerfile.rocky9-vips-build .
+build_image_if_missing lomo-vips-rocky9-build rpm/Dockerfile.rocky9-vips-build . linux/amd64
 bash rpm/package-vips-generic.sh lomo-vips-rocky9-build rockylinux:9 \
   lomo-vips_8.12.2-2_rocky9_amd64.rpm \
   "glib2-devel, expat-devel, fftw-devel, ImageMagick-devel, orc-devel, lcms2-devel, libheif-devel, zlib-devel, libwebp-devel, libtiff-devel, libpng-devel, libimagequant-devel, libjpeg-turbo-devel, libexif-devel, libgsf-devel, libxml2-devel, openjpeg2-devel, sqlite-devel"
@@ -97,7 +103,7 @@ bash rpm/package-rocky9.sh
 # Pinned, not :latest: upstream slid that tag from 15.x to 16.0, silently changing which release
 # our RPMs target. The same tag is in rpm/Dockerfile.opensuse-vips-build and rpm/package-opensuse.sh,
 # and all three must agree -- lomo-vips and lomod have to be built against the same Leap.
-build_image_if_missing lomo-vips-opensuse-build rpm/Dockerfile.opensuse-vips-build .
+build_image_if_missing lomo-vips-opensuse-build rpm/Dockerfile.opensuse-vips-build . linux/amd64
 # libheif-aom: Leap 16.0's libheif is 1.23.5, new enough for AVIF, but it ships
 # the AV1 decoder as a separate dlopen'd plugin package, so the auto-Requires on
 # vips's linked SONAMEs never pulls it and heif_have_decoder_for_format(AV1) comes

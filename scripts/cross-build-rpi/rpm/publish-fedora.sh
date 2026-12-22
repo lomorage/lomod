@@ -6,15 +6,15 @@ set -ex
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 RPM_OUT="$REPO/releases"
-SITE=/mnt/c/Users/fuji2/Work/lomoware.github.io
+SITE="${LOMOWARE_SITE:-$REPO/../lomoware.github.io}"
 RPMREPO="$SITE/rpm/fedora"
 GPG_KEY_EMAIL=lomorage@gmail.com
 
-RPM_FILE=$(ls -t "$RPM_OUT"/lomo-backend-*.fc44.x86_64.rpm | head -1)
+RPM_FILE=$(ls -t "$RPM_OUT"/lomo-backend-*.fc*.x86_64.rpm | head -1)
 mkdir -p "$RPMREPO"
 cp "$RPM_FILE" "$RPMREPO/"
 
-docker run --rm \
+docker run --rm --platform linux/amd64 \
   -v "$RPMREPO:/repo" \
   -v "$HOME/.gnupg:/gnupg-ro:ro" \
   fedora:latest bash -c "

@@ -52,7 +52,7 @@ chmod 755 "$BUILDROOT/opt/lomorage/bin/lomod" "$BUILDROOT/opt/lomorage/bin/lomoc
 sed "s/%{_lomo_version}/$VERSION/; s|%{_lomo_buildroot}|/work/buildroot|; s|%{_lomo_requires}|$REQUIRES|; s/%{_lomo_schema_version}/$SCHEMA_VERSION/" \
   "$REPO/scripts/cross-build-rpi/rpm/lomo-backend.spec.in" > "$BUILDROOT.spec"
 
-docker run --rm \
+docker run --rm --platform linux/amd64 \
   -v "$BUILDROOT:/work/buildroot:ro" \
   -v "$BUILDROOT.spec:/work/lomo-backend.spec:ro" \
   -v "$OUT:/work/out" \

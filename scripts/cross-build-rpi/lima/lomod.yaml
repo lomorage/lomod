@@ -1,0 +1,52 @@
+# Linux build host for lomod, on the Apple Silicon Mac.
+# Start from the Mac:
+#   brew install lima
+#   limactl start --yes --name=lomod scripts/cross-build-rpi/lima/lomod.yaml
+#
+# The guest home is not the Mac home. The Mac home is mounted at the same
+# path, writable, so the checkout is /Users/<you>/workspace/lomod inside the VM.
+#   limactl shell lomod
+#   cd /Users/<you>/workspace/lomod && bash scripts/cross-build-rpi/build.sh arm64
+#
+# The VM is arm64 Ubuntu 24.04. arm64/armhf binaries are cross-compiled
+# against ~/sysroots (Debian buster, inside the guest home). amd64 packages
+# are built in linux/amd64 containers; qemu-user-static is installed below.
+# scripts/release-all.sh on the Mac runs the Linux steps in this instance.
+minimumLimaVersion: 2.0.0
+
+base:
+- template:_images/ubuntu-24.04
+
+vmType: vz
+cpus: 6
+memory: 8GiB
+disk: 100GiB
+mountType: virtiofs
+
+# The whole Mac home, writable, so builds can write rice-box.go and releases/
+# into the checkout. Default Lima mounts are read-only.
+mounts:
+- location: "~"
+  writable: true
+
+containerd:
+  system: false
+  user: false
+
+provision:
+- mode: system
+  script: |
+    #!/bin/bash
+    set -eux -o pipefail
+    export DEBIAN_FRONTEND=noninteractive
+    if ! command -v docker >/dev/null 2>&1; then
+      curl -fsSL https://get.docker.com | sh
+    fi
+    apt-get update
+    apt-get install -y \
+      qemu-user-static binfmt-support \
+      gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+      gcc-arm-linux-gnueabihf binutils-arm-linux-gnueabihf \
+      pkg-config curl ca-certificates git build-essential file dpkg-dev
+    systemctl enable --now docker
+    usermod -aG docker "${LIMA_CIDATA_USER}"

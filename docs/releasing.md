@@ -4,7 +4,7 @@ Every platform is released with the same script: `scripts/release-all.sh`.
 
 | Platform | Run on | Published to |
 |----------|--------|--------------|
-| linux | Windows (git-bash, built through WSL2 + Docker) | the apt / rpm repositories in lomoware.github.io |
+| linux | Mac (Lima VM `lomod`) or Windows (git-bash, built through WSL2 + Docker) | the apt / rpm repositories in lomoware.github.io |
 | windows | Windows (git-bash, built natively) | a GitHub Release (lomosw/lomosw.github.io) + `windows-cli` in `release.json` |
 | macos | Mac (Apple Silicon, builds both arm64 and amd64) | a GitHub Release (lomosw/lomosw.github.io) + `macos-cli-arm64` / `macos-cli-amd64` in `release.json` |
 
@@ -16,6 +16,7 @@ Every platform is released with the same script: `scripts/release-all.sh`.
 
 ```bash
 bash scripts/release-all.sh                    # on Windows: linux + windows; on the Mac: macos
+bash scripts/release-all.sh --only linux       # Linux packages, from the Mac's Lima VM or from WSL
 bash scripts/release-all.sh --only windows     # only some platforms, comma separated: --only linux,windows
 bash scripts/release-all.sh --dry-run          # print the plan only; no checks, nothing published
 make release-all RELEASE_ARGS="--only windows" # same, through make
@@ -23,7 +24,7 @@ make release-all RELEASE_ARGS="--only windows" # same, through make
 
 If only one platform changed, release only that platform: a change to the Windows tray doesn't need new Linux packages.
 
-Choosing a platform this machine can't build is an error (Windows can't release macos; the Mac can't release linux / windows).
+Choosing a platform this machine can't build is an error (Windows can't release macos; the Mac can't release windows). Linux can be released from either machine.
 
 ## What the script does
 
@@ -32,7 +33,7 @@ Choosing a platform this machine can't build is an error (Windows can't release 
    - HEAD is pushed, CI passed on it, and there are no uncommitted changes (`SKIP_CI_CHECK=1` skips this in an emergency).
    - Syncs `installers/windows/install.ps1` and `installers/macos/install.sh` into homepage and runs homepage's `npm test`. Any failure stops before anything is published.
 2. **Build and publish each platform** (as chosen by `--only`)
-   - linux: `build-all.sh` in WSL, then sign and push the apt / rpm repositories.
+   - linux: `build-all.sh` on the Linux build host (the Mac's Lima VM, or WSL), then sign and push the apt / rpm repositories.
    - windows: `make release-windows`, then create the GitHub Release.
    - macos: `make release-macos` and `make release-macos-amd64` (building and signing are done by `scripts/macos/build-app-bundle.sh` and `scripts/macos/collect-deps.sh`), submit each architecture to Apple notarization and wait for the result, then create one GitHub Release with both tarballs.
 3. **Update homepage**: `scripts/update-release-manifest.py` updates this release's keys in `release.json`, which gets committed and pushed together with the synced installers. If the push is rejected (usually because a release from the other machine just landed), the script rebases and pushes again; it only stops, leaving it to you, when both changed the same key.
@@ -48,7 +49,7 @@ Choosing a platform this machine can't build is an error (Windows can't release 
 
 ### Windows
 
-- WSL2 Ubuntu + Docker and the cross-compile toolchain (see `scripts/cross-build-rpi/README.md`), and the `lomorage@gmail.com` GPG signing key imported into WSL's `~/.gnupg`.
+- The Linux build host: the Lima VM `lomod` on the Mac, or WSL2 Ubuntu on Windows. Docker and the cross-compile toolchain are installed there (see `scripts/cross-build-rpi/README.md`), and the `lomorage@gmail.com` GPG signing key is imported into that host's `~/.gnupg`.
 - go, mingw64, pkgconfig-lite-raw and vips staged under `windows-deps/` (see `scripts/windows/fetch-vips.ps1`).
 - exiftool in `windows-deps/exiftool-<version>/`. Builds use it directly and no longer go to SourceForge. The first build downloads it, checks it against a pinned SHA256 and puts it there. If SourceForge is down, take `exiftool.exe` and `exiftool_files/` out of the previous Windows release zip and put them there (check the zip against the SHA256 in `release.json` first).
 
@@ -85,7 +86,7 @@ Build locally and install it yourself, without releasing:
 
 - **Windows**: `make release-windows` (the zip lands in `releases/windows/`). Stop lomod from the tray first (a running `lomod.exe` can't be overwritten), then unzip it over `%LOCALAPPDATA%\Lomorage\lomod`. The zip has no `lomod.args` or `version.txt`, so those two files are kept. Then Start it and use it for a day or two.
 - **macOS**: `make release-macos` (the tarball lands in `releases/macos/`). Stop lomod from the menu bar, copy the contents of `dist-macos/` over the install directory (its path is in `~/Library/Application Support/Lomorage/tray-install-dir.txt`), then Start it.
-- **Linux (test Pi)**: build the `.deb` with `build-all.sh` in WSL, `scp` it to the test Pi, `sudo dpkg -i` it, and watch `sudo journalctl -u lomod --since today`.
+- **Linux (test Pi)**: build the `.deb` with `build.sh` / `build-all.sh` in the Lima VM (or WSL), `scp` it to the test Pi, `sudo dpkg -i` it, and watch `sudo journalctl -u lomod --since today`.
 
 ## Checking after a release
 

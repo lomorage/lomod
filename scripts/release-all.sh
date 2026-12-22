@@ -12,20 +12,21 @@
 #   --dry-run                    Print the plan and exit, without checking or publishing anything.
 #
 # Where each platform builds:
-#   - linux, docker, windows: native Windows git-bash / MSYS (NOT inside WSL). Linux and docker
-#     drive WSL2+Docker via `wsl.exe`; Windows builds natively (CGO+vips needs a real Windows
-#     host). docker packages the images from the lomo-backend-docker debs the linux step built
+#   - linux, docker: a Linux host with Docker. On Windows that is WSL2 Ubuntu (`wsl.exe`).
+#     On the Mac it is the Lima VM `lomod` (scripts/cross-build-rpi/lima/lomod.yaml).
+#     Windows builds natively (CGO+vips needs a real Windows host) and only from Windows.
+#     docker packages the images from the lomo-backend-docker debs the linux step built
 #     (releases/LATEST_RELEASE_RPI), via lomo-docker's release.sh.
 #   - macos: a Mac (Apple Silicon), building both the arm64 and the amd64 tarball. Signing and
 #     notarizing need Apple's tools and the Developer ID certificate in the login keychain.
 # RELEASE_HOST=windows|macos overrides host detection (for testing the plan with --dry-run).
 #
 # One-time prerequisites (not handled by this script):
-#   - linux: WSL2 Ubuntu with Docker, the cross-gcc toolchain (see
-#     scripts/cross-build-rpi/README.md's "One-time setup"), and the lomorage@gmail.com GPG
-#     signing key imported into WSL's ~/.gnupg
-#   - docker: the lomo-docker checkout next to this repo, and WSL's docker logged in to Docker
-#     Hub as an account that can push lomorage/* (`wsl -e docker login`)
+#   - linux: the Linux build host (WSL2 Ubuntu, or the Mac's Lima VM `lomod`) with Docker,
+#     the cross-gcc toolchain (see scripts/cross-build-rpi/README.md's "One-time setup"),
+#     and the lomorage@gmail.com GPG signing key imported into that host's ~/.gnupg
+#   - docker: the lomo-docker checkout next to this repo, and that host's docker logged in
+#     to Docker Hub as an account that can push lomorage/*
 #   - windows: windows-deps/{go,mingw64,pkgconfig-lite-raw,vips} staged locally (see
 #     scripts/windows/fetch-vips.ps1)
 #   - macos: Go, the Homebrew deps scripts/macos/collect-deps.sh lists (arm64 Homebrew in
@@ -54,21 +55,49 @@ set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HOMEPAGE="${HOMEPAGE_DIR:-$REPO/../homepage}"
 GH_RELEASES_REPO="lomosw/lomosw.github.io"
-# The same checkouts as seen from WSL (Windows host only). REPO_WSL is derived from REPO, not
+# The same checkouts as seen from the Linux build host. REPO_WSL is derived from REPO, not
 # named outright: it pointed at the retired Work/lomo-backend tree until 2026-10-22 and published
 # a release built from it. assert_wsl_builds_commit below is what now catches that.
-REPO_WSL="${REPO_WSL:-/mnt$REPO}"
-LOMOWARE_SITE_WSL="${LOMOWARE_SITE_WSL:-/mnt/c/Users/fuji2/Work/lomoware.github.io}"
-HOMEPAGE_WSL="${HOMEPAGE_WSL:-/mnt/c/Users/fuji2/Work/homepage}"
-LOMO_DOCKER_WSL="${LOMO_DOCKER_WSL:-/mnt/c/Users/fuji2/Work/lomo-docker}"
+# On the Mac, Lima mounts the home directory into the VM at the same path.
+case "$(uname -s)" in
+  Darwin)
+    REPO_WSL="${REPO_WSL:-$REPO}"
+    LOMOWARE_SITE_WSL="${LOMOWARE_SITE_WSL:-$REPO/../lomoware.github.io}"
+    HOMEPAGE_WSL="${HOMEPAGE_WSL:-$REPO/../homepage}"
+    LOMO_DOCKER_WSL="${LOMO_DOCKER_WSL:-$REPO/../lomo-docker}"
+    ;;
+  *)
+    REPO_WSL="${REPO_WSL:-/mnt$REPO}"
+    LOMOWARE_SITE_WSL="${LOMOWARE_SITE_WSL:-/mnt/c/Users/fuji2/Work/lomoware.github.io}"
+    HOMEPAGE_WSL="${HOMEPAGE_WSL:-/mnt/c/Users/fuji2/Work/homepage}"
+    LOMO_DOCKER_WSL="${LOMO_DOCKER_WSL:-/mnt/c/Users/fuji2/Work/lomo-docker}"
+    ;;
+esac
 
 log() { echo -e "\n=== $1 ===\n"; }
 die() { echo "$1" >&2; exit 1; }
 
-# Every WSL step below uses `wsl -e bash -lc "<script>"`, never `wsl -- bash -lc`: with `--`,
-# wsl.exe runs the command line through WSL's default shell first, which expands each \$VAR in
+# Every Linux step below uses `linux_bash`, which is `wsl -e bash -lc` on Windows and
+# `limactl shell lomod -- bash -lc` on the Mac. Never `wsl -- bash -lc`: with `--`, wsl.exe
+# runs the command line through WSL's default shell first, which expands each \$VAR in
 # <script> before the inner bash ever assigns it (e.g. `X=1; echo \$X` prints an empty line).
 # -e hands the arguments to bash unchanged.
+linux_bash() {
+  local script="$1"
+  case "${HOST:-}" in
+    macos)
+      if ! command -v limactl >/dev/null 2>&1 && [ -x /opt/homebrew/bin/limactl ]; then
+        PATH="/opt/homebrew/bin:$PATH"
+      fi
+      command -v limactl >/dev/null 2>&1 \
+        || die "limactl not found; brew install lima, then: limactl start --yes scripts/cross-build-rpi/lima/lomod.yaml"
+      limactl shell lomod -- bash -lc "$script"
+      ;;
+    *)
+      wsl -d Ubuntu -e bash -lc "$script"
+      ;;
+  esac
+}
 
 # Sets HOST and DO_LINUX/DO_WINDOWS/DO_MACOS from the arguments, and prints the plan.
 parse_args() {
@@ -101,7 +130,8 @@ parse_args() {
   IFS=',' read -r -a PLATFORMS <<< "${ONLY:-$DEFAULT_PLATFORMS}"
   for p in "${PLATFORMS[@]}"; do
     case "$p" in
-      linux|docker|windows) [ "$HOST" = windows ] || die "$p is released from Windows git-bash, not from a Mac" ;;
+      linux|docker) [ "$HOST" = windows ] || [ "$HOST" = macos ] || die "$p is released from Windows or the Mac, not from $HOST" ;;
+      windows) [ "$HOST" = windows ] || die "windows is released from Windows git-bash, not from a Mac" ;;
       macos) [ "$HOST" = macos ] || die "macos is released from a Mac, not from Windows" ;;
       *) die "unknown platform '$p' (linux, docker, windows, macos)" ;;
     esac
@@ -114,7 +144,9 @@ parse_args() {
   done
 
   PLAN=()
-  [ $DO_LINUX = 1 ] && PLAN+=("linux: build .deb/.rpm in WSL2+Docker, sign and push the apt/rpm repos (lomoware.github.io)")
+  local linux_where="WSL2+Docker"
+  [ "$HOST" = macos ] && linux_where="the Lima VM lomod"
+  [ $DO_LINUX = 1 ] && PLAN+=("linux: build .deb/.rpm in $linux_where, sign and push the apt/rpm repos (lomoware.github.io)")
   [ $DO_DOCKER = 1 ] && PLAN+=("docker: build + smoke-test lomorage/{amd64,arm64,raspberrypi}-lomorage from the lomo-backend-docker debs, push to Docker Hub")
   [ $DO_WINDOWS = 1 ] && PLAN+=("windows: make release-windows, GitHub Release on $GH_RELEASES_REPO, release.json windows-cli")
   [ $DO_MACOS = 1 ] && PLAN+=("macos: make release-macos + release-macos-amd64, notarize, GitHub Release on $GH_RELEASES_REPO, release.json macos-cli-arm64/amd64")
@@ -140,7 +172,7 @@ assert_wsl_builds_commit() {
   local want="$1" got
   # || true: with no checkout there git exits nonzero, and under set -e/pipefail that would
   # abort with no message at all instead of the one below.
-  got="$(wsl -d Ubuntu -e bash -lc "git -C '$REPO_WSL' rev-parse HEAD 2>/dev/null" | tr -d '\r' || true)"
+  got="$(linux_bash "git -C '$REPO_WSL' rev-parse HEAD 2>/dev/null" | tr -d '\r' || true)"
   [ "$got" = "$want" ] || die "WSL would build from $REPO_WSL, which is at ${got:-no git checkout there}, not the $want being released. Point REPO_WSL at this checkout as WSL sees it."
 }
 
@@ -155,12 +187,12 @@ preflight() {
     [ -x "$REPO/windows-deps/mingw64/bin/mingw32-make.exe" ] || die "windows-deps/mingw64 not staged -- see this script's header"
   fi
   if [ $DO_LINUX = 1 ] || [ $DO_DOCKER = 1 ]; then
-    wsl -d Ubuntu -e bash -lc "docker info" >/dev/null 2>&1 || die "Docker isn't reachable from WSL Ubuntu"
+    linux_bash "docker info" >/dev/null 2>&1 || die "Docker isn't reachable from the Linux build host"
   fi
   if [ $DO_DOCKER = 1 ]; then
-    wsl -d Ubuntu -e bash -lc "test -x '$LOMO_DOCKER_WSL/release.sh'" || die "lomo-docker checkout with release.sh not found at $LOMO_DOCKER_WSL"
-    wsl -d Ubuntu -e bash -lc "docker info 2>/dev/null | grep -q '^ *Username:'" \
-      || die "WSL's docker isn't logged in to Docker Hub (run: wsl -e docker login)"
+    linux_bash "test -x '$LOMO_DOCKER_WSL/release.sh'" || die "lomo-docker checkout with release.sh not found at $LOMO_DOCKER_WSL"
+    linux_bash "docker info 2>/dev/null | grep -q '^ *Username:'" \
+      || die "the Linux build host's docker isn't logged in to Docker Hub"
   fi
   if [ $DO_MACOS = 1 ]; then
     MACOS_SIGN_IDENTITY="${MACOS_SIGN_IDENTITY:-$(cat "$REPO/.macos-sign-identity" 2>/dev/null || true)}"
@@ -203,11 +235,11 @@ preflight() {
 # --- Linux ------------------------------------------------------------------------------------
 
 release_linux() {
-  log "Linux build (WSL2 + Docker): arm64/armhf/amd64 .deb, jammy/noble lomo-vips, Fedora/Rocky9/openSUSE RPMs"
-  wsl -d Ubuntu -e bash -lc "set -e; cd '$REPO_WSL' && bash scripts/cross-build-rpi/build-all.sh"
+  log "Linux build: arm64/armhf/amd64 .deb, jammy/noble lomo-vips, Fedora/Rocky9/openSUSE RPMs"
+  linux_bash "set -e; cd '$REPO_WSL' && bash scripts/cross-build-rpi/build-all.sh"
 
   log "Linux publish: sign + push apt (buster/bullseye/bookworm/trixie/jammy/noble) and rpm (fedora/rocky9/opensuse) repos"
-  wsl -d Ubuntu -e bash -lc "
+  linux_bash "
     set -e
     cd '$REPO_WSL'
     bash scripts/cross-build-rpi/publish-debian.sh
@@ -235,7 +267,7 @@ release_linux() {
 # repo, so this doesn't wait for GitHub Pages + the CDN to pick up the publish.
 release_docker() {
   log "Docker images: build, smoke-test and push lomorage/{amd64,arm64,raspberrypi}-lomorage"
-  wsl -d Ubuntu -e bash -lc "
+  linux_bash "
     set -e
     cd '$REPO_WSL'
     V=\$(tr -d '\r' < releases/LATEST_RELEASE_RPI)

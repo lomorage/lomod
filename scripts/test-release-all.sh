@@ -31,13 +31,15 @@ check '[[ "$out" == *"- linux:"* && "$out" != *"- windows:"* && "$out" != *"- do
 out="$(plan windows --only docker)"
 check '[[ "$out" == *"- docker:"* && "$out" != *"- linux:"* && "$out" != *"- windows:"* ]]' "--only docker releases just the images"
 out="$(plan macos --only docker)"; rc=$?
-check '[ $rc -ne 0 ] && [[ "$out" == *"from Windows git-bash"* ]]' "Mac host refuses docker"
+check '[ $rc -eq 0 ] && [[ "$out" == *"- docker:"* && "$out" != *"- linux:"* && "$out" != *"- windows:"* ]]' "Mac host can release docker"
 out="$(plan macos)"
 check '[[ "$out" == *"- macos:"* && "$out" != *"- windows:"* ]]' "Mac host releases macos by default"
 out="$(plan windows --only macos)"; rc=$?
 check '[ $rc -ne 0 ] && [[ "$out" == *"released from a Mac"* ]]' "Windows host refuses macos"
 out="$(plan macos --only linux)"; rc=$?
-check '[ $rc -ne 0 ] && [[ "$out" == *"from Windows git-bash"* ]]' "Mac host refuses linux"
+check '[ $rc -eq 0 ] && [[ "$out" == *"Lima VM lomod"* && "$out" != *"- windows:"* ]]' "Mac host releases linux via the Lima VM"
+out="$(plan macos --only windows)"; rc=$?
+check '[ $rc -ne 0 ] && [[ "$out" == *"from Windows git-bash"* ]]' "Mac host refuses windows"
 out="$(plan windows --only windows,ios)"; rc=$?
 check '[ $rc -ne 0 ] && [[ "$out" == *"unknown platform"* ]]' "unknown platform refused"
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds lomod+lomoc for amd64 natively inside the buster build image
-# (see Dockerfile.buster-build) -- no cross-compilation needed since the
-# WSL host is already amd64. Requires the image to already be built:
-#   docker build -t lomod-amd64-buster-build -f Dockerfile.buster-build .
+# Builds lomod+lomoc for amd64 inside the buster build image
+# (see Dockerfile.buster-build). The container is linux/amd64 even when the
+# host is the arm64 Mac VM. Requires the image to already be built:
+#   docker build --platform linux/amd64 -t lomod-amd64-buster-build -f Dockerfile.buster-build .
 set -ex
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -13,20 +13,12 @@ mkdir -p "$REPO/scripts/cross-build-rpi/amd64/out"
 # since the repo is bind-mounted -- the container sees it either way.
 # Matches what `make build-lomod` does via its build-rice target. Reuses
 # the same Go toolchain location build.sh (arm64/armhf) sets up.
-GO_VERSION=1.26.5
-GO_TOOLCHAIN="$HOME/go-toolchain"
-if [ ! -x "$GO_TOOLCHAIN/bin/go" ]; then
-  tmp=$(mktemp -d)
-  curl -fsSL -o "$tmp/go.tar.gz" "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz"
-  mkdir -p "$GO_TOOLCHAIN"
-  tar -C "$GO_TOOLCHAIN" --strip-components=1 -xzf "$tmp/go.tar.gz"
-  rm -rf "$tmp"
-fi
-export PATH="$GO_TOOLCHAIN/bin:$HOME/go/bin:$PATH"
-command -v rice >/dev/null || go install github.com/GeertJohan/go.rice/rice@v1.0.2
-( cd "$REPO/handler" && rice embed-go )
+# shellcheck source=../host-toolchain.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/host-toolchain.sh"
+ensure_rice
+( cd "$REPO/handler" && "$GO_TOOLCHAIN/bin/rice" embed-go )
 
-docker run --rm \
+docker run --rm --platform linux/amd64 \
   -v "$REPO:/src" -w /src \
   -e CGO_ENABLED=1 \
   -e GOOS=linux \
