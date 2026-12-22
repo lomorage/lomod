@@ -37,3 +37,17 @@ func TestVideoCodecRetriesAfterAFailure(t *testing.T) {
 		t.Fatalf("retry in %v, want within %v", wait, videoCodecRetry)
 	}
 }
+
+func TestHasWebPEncoder(t *testing.T) {
+	for encoders, want := range map[string]bool{
+		" V....D libwebp_anim         libwebp WebP image (codec webp)\n V....D libwebp libwebp WebP image\n": true,
+		" V....D libx264              libx264 H.264\n VFS..D png                  PNG image\n":               false,
+	} {
+		if got := hasWebPEncoder(encoders); got != want {
+			t.Errorf("%q: got %v, want %v", encoders, got, want)
+		}
+	}
+	if f := (&ffmpeg{transcodeApp: "no-such-ffmpeg-binary"}); !f.CanEncodeWebP() {
+		t.Error("an ffmpeg that couldn't be asked is taken to lack WebP")
+	}
+}
