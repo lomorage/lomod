@@ -24,9 +24,10 @@ type ffmpeg struct {
 	transcodeApp string
 	probeApp     string
 
-	videoCodecMu      sync.Mutex
+	videoCodecMu      sync.Mutex // guards everything below
 	videoCodecKnown   bool
 	videoCodecArgs    []string
+	noWebP            bool // only a successful answer sets it
 	videoCodecRetryAt time.Time
 }
 
@@ -52,18 +53,39 @@ func (f *ffmpeg) videoCodec() []string {
 		return nil
 	}
 	f.videoCodecArgs = h264EncoderArgs(string(out))
+	f.noWebP = !hasWebPEncoder(string(out))
 	f.videoCodecKnown = true
 	logrus.Infof("video preview encoder args: %v", f.videoCodecArgs)
 	return f.videoCodecArgs
 }
 
-func h264EncoderArgs(encoders string) []string {
+// CanEncodeWebP is false for an ffmpeg built without libwebp, like Homebrew's, which the macOS
+// bundle ships. Until ffmpeg could be asked, it is assumed to be able to.
+func (f *ffmpeg) CanEncodeWebP() bool {
+	f.videoCodec() // asks ffmpeg for its encoders, once
+	f.videoCodecMu.Lock()
+	defer f.videoCodecMu.Unlock()
+	return !f.noWebP
+}
+
+func hasWebPEncoder(encoders string) bool {
+	has := videoEncoders(encoders)
+	return has["libwebp"] || has["libwebp_anim"]
+}
+
+// videoEncoders parses the names of the video encoders out of `ffmpeg -encoders`.
+func videoEncoders(encoders string) map[string]bool {
 	has := map[string]bool{}
 	for _, line := range strings.Split(encoders, "\n") {
 		if fields := strings.Fields(line); len(fields) >= 2 && strings.HasPrefix(fields[0], "V") {
 			has[fields[1]] = true
 		}
 	}
+	return has
+}
+
+func h264EncoderArgs(encoders string) []string {
+	has := videoEncoders(encoders)
 	switch {
 	case has["libx264"]:
 		return nil // ffmpeg's default for .mp4

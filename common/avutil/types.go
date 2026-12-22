@@ -40,6 +40,8 @@ type Engine interface {
 	// DecodeImage decodes a still image into an uncompressed file (format from outpath's
 	// extension) with HEIF rotation and tiling applied, for formats vips cannot read itself.
 	DecodeImage(assetpath, outpath string) error
+	// CanEncodeWebP tells whether XcodeVideoToImage can write a .webp file.
+	CanEncodeWebP() bool
 }
 
 func checkRotate(width, height uint, stream *MediaStream) (int, int, string) {

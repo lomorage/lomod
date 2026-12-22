@@ -2,6 +2,7 @@ package preview
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -714,6 +715,44 @@ func thumbnailTo(src, previewpath string, width, height uint, format string) err
 	})
 }
 
+// generateVideoStill makes the image preview of a video. An ffmpeg without a WebP encoder only
+// extracts the frame, already scaled and rotated, and vips saves it as WebP.
+func (r *Runner) generateVideoStill(assetpath, previewFile string, width, height uint, stream *avutil.MediaStream) error {
+	if strings.TrimPrefix(filepath.Ext(previewFile), ".") != ext.WebPString || r.avengine.CanEncodeWebP() {
+		return r.avengine.XcodeVideoToImage(assetpath, previewFile, width, height, stream)
+	}
+	frame, cleanup, err := DecodeToTemp(func(src, dst string) error {
+		return r.avengine.XcodeVideoToImage(src, dst, width, height, stream)
+	}, assetpath, previewFile)
+	if err != nil {
+		return err
+	}
+	defer cleanup()
+	frameWidth, err := ppmWidth(frame)
+	if err != nil {
+		return errors.Wrapf(err, "read frame of %s", assetpath)
+	}
+	// Thumbnailing to the frame's own width keeps its size.
+	return thumbnailTo(frame, previewFile, frameWidth, 0, ext.WebPString)
+}
+
+// ppmWidth reads the width from the header of a binary PPM as ffmpeg writes it.
+func ppmWidth(path string) (uint, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return 0, err
+	}
+	defer f.Close()
+	var width, height uint
+	if _, err := fmt.Fscanf(f, "P6\n%d %d\n", &width, &height); err != nil {
+		return 0, err
+	}
+	if width == 0 || height == 0 {
+		return 0, errors.Errorf("%s is empty", path)
+	}
+	return width, nil
+}
+
 // GeneratePreviewByPath generates preview for asset
 func (r *Runner) GeneratePreviewByPath(ctx context.Context, folderPerm os.FileMode,
 	req types.PreviewRequest) (string, error) {
@@ -763,7 +802,7 @@ func (r *Runner) generatePreview(ctx context.Context, assetpath, previewFile, ex
 		if videoPreview {
 			return r.avengine.XcodeVideoToVideo(ctx, assetpath, previewFile, width, height, stream)
 		}
-		return r.avengine.XcodeVideoToImage(assetpath, previewFile, width, height, stream)
+		return r.generateVideoStill(assetpath, previewFile, width, height, stream)
 	}
 	switch strings.TrimPrefix(filepath.Ext(previewFile), ".") {
 	case ext.PNGString:
