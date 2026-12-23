@@ -26,7 +26,8 @@ IMG="lomo-vips-${CODENAME}-build"
 OUT="$REPO/releases"
 mkdir -p "$OUT"
 
-docker build --build-arg "BASE_IMAGE=$BASE_IMAGE" --build-arg "VIPS_VERSION=$VIPS_VERSION" \
+docker build --platform linux/amd64 \
+  --build-arg "BASE_IMAGE=$BASE_IMAGE" --build-arg "VIPS_VERSION=$VIPS_VERSION" \
   -t "$IMG" -f "$REPO/scripts/cross-build-rpi/amd64/Dockerfile.ubuntu-vips-build" \
   "$REPO/scripts/cross-build-rpi"
 
@@ -36,7 +37,7 @@ DEPENDS="liblcms2-dev,libexpat1-dev,libfftw3-dev,libwebp-dev,libtiff-dev,libexif
 dist=$(mktemp -d)
 mkdir -p "$dist/usr/local" "$dist/DEBIAN"
 
-cid=$(docker create "$IMG")
+cid=$(docker create --platform linux/amd64 "$IMG")
 docker cp "$cid:/usr/local/." "$dist/usr/local/"
 docker rm "$cid" >/dev/null
 

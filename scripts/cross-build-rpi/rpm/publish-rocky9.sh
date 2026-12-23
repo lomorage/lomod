@@ -7,7 +7,7 @@ set -ex
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 RPM_OUT="$REPO/releases"
-SITE=/mnt/c/Users/fuji2/Work/lomoware.github.io
+SITE="${LOMOWARE_SITE:-$REPO/../lomoware.github.io}"
 RPMREPO="$SITE/rpm/rocky9"
 GPG_KEY_EMAIL=lomorage@gmail.com
 
@@ -16,7 +16,7 @@ VIPS_RPM="$RPM_OUT/lomo-vips_8.12.2-2_rocky9_amd64.rpm"
 mkdir -p "$RPMREPO"
 cp "$BACKEND_RPM" "$VIPS_RPM" "$RPMREPO/"
 
-docker run --rm \
+docker run --rm --platform linux/amd64 \
   -v "$RPMREPO:/repo" \
   -v "$HOME/.gnupg:/gnupg-ro:ro" \
   fedora:latest bash -c "

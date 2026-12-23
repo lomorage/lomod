@@ -1,14 +1,37 @@
-# Cross-building lomod/lomoc for Raspberry Pi (+ amd64) from Windows
+# Cross-building lomod/lomoc for Raspberry Pi (+ amd64)
 
 Builds `lomod` and `lomoc` for armhf, arm64, and amd64, all linked against
 Debian **buster (10)**'s glibc so the resulting binaries run unmodified on
-Debian 10 through 13 (glibc is forward-compatible). Runs from Windows via
-WSL2. armhf/arm64 use real cross-compilation (native amd64
-`gcc-aarch64-linux-gnu` / `gcc-arm-linux-gnueabihf`) instead of QEMU
-emulation, so it's fast; amd64 builds natively inside a buster container
-(see `amd64/` below).
+Debian 10 through 13 (glibc is forward-compatible). Runs on a Linux host:
+the Lima VM `lomod` on the Mac (see below), or WSL2 Ubuntu on Windows.
+armhf/arm64 use real cross-compilation (`gcc-aarch64-linux-gnu` /
+`gcc-arm-linux-gnueabihf`) instead of QEMU emulation, so it's fast; amd64
+builds inside a `linux/amd64` buster container (see `amd64/` below). On the
+arm64 Mac VM that container runs under qemu.
 
-## One-time setup (run manually inside a WSL2 Ubuntu terminal — needs sudo)
+## Mac (Lima)
+
+The Linux build host on the Apple Silicon Mac is an arm64 Ubuntu VM. From
+the Mac, once:
+
+```
+brew install lima
+limactl start --yes --name=lomod scripts/cross-build-rpi/lima/lomod.yaml
+limactl shell lomod
+bash scripts/cross-build-rpi/02-extract-sysroots.sh   # from the lomod checkout, as mounted in the VM
+```
+
+The VM's first boot installs Docker, qemu-user-static (so `linux/amd64`
+images still build) and the arm64/armhf cross compilers. `limactl shell`
+lands in the guest home, not the Mac home. The checkout is at the same path
+as on the Mac (`/Users/<you>/workspace/lomod`). `scripts/release-all.sh` on
+the Mac runs the Linux steps in this VM.
+
+The apt/rpm signing key (`lomorage@gmail.com`) lives in the guest
+`~/.gnupg`, not in the Mac keychain. Import it there before the first
+publish. Docker Hub login, for the image release, is also inside the guest.
+
+## One-time setup on Windows (run manually inside a WSL2 Ubuntu terminal — needs sudo)
 
 ```
 wsl -d Ubuntu
@@ -55,6 +78,11 @@ breaks again, here's what each one is for:
   the real root, not the extracted tree. `02-extract-sysroots.sh` rewrites
   every absolute symlink under the sysroot to an equivalent sysroot-relative
   one (`ln -sfr`) right after extraction.
+- **`-B$SYSROOT/usr/lib/<triplet>`**: gcc searches its own multiarch directory before
+  `--sysroot`. On an arm64 host that directory is the host glibc, so an arm64
+  binary would require GLIBC_2.34 and refuse to start on buster. `-B` puts the
+  sysroot's crt and libc first. `build.sh` then refuses a binary whose highest
+  `GLIBC_*` is newer than 2.28.
 - **`-static-libgcc`**: without it, the linker pulls in the *host*
   cross-toolchain's own `libgcc_s.so.1` (built for a much newer glibc), which
   requires versioned symbols (`pthread_setspecific@GLIBC_2.34`, etc.) that

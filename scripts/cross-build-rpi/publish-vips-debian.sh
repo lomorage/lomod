@@ -22,7 +22,7 @@ set -eu
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 RELEASES="$REPO/releases"
-SITE=/mnt/c/Users/fuji2/Work/lomoware.github.io/debian
+SITE="${LOMOWARE_SITE:-$REPO/../lomoware.github.io}/debian"
 PKG_VERSION="${PKG_VERSION:-8.12.2-2}"
 
 published=0

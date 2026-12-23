@@ -7,16 +7,16 @@ set -ex
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 RPM_OUT="$REPO/releases"
-SITE=/mnt/c/Users/fuji2/Work/lomoware.github.io
+SITE="${LOMOWARE_SITE:-$REPO/../lomoware.github.io}"
 RPMREPO="$SITE/rpm/opensuse"
 GPG_KEY_EMAIL=lomorage@gmail.com
 
-BACKEND_RPM=$(ls -t "$RPM_OUT"/lomo-backend-*.x86_64.rpm | grep -v -E '\.(fc44|el9)\.' | head -1)
+BACKEND_RPM=$(ls -t "$RPM_OUT"/lomo-backend-*.x86_64.rpm | grep -v -E '\.(fc[0-9]+|el9)\.' | head -1)
 VIPS_RPM="$RPM_OUT/lomo-vips_8.12.2-2_opensuse_amd64.rpm"
 mkdir -p "$RPMREPO"
 cp "$BACKEND_RPM" "$VIPS_RPM" "$RPMREPO/"
 
-docker run --rm \
+docker run --rm --platform linux/amd64 \
   -v "$RPMREPO:/repo" \
   -v "$HOME/.gnupg:/gnupg-ro:ro" \
   fedora:latest bash -c "

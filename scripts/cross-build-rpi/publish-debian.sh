@@ -21,7 +21,9 @@ set -ex
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 RELEASES="$REPO/releases"
-SITE=/mnt/c/Users/fuji2/Work/lomoware.github.io/debian
+# Sibling checkout. On WSL that is /mnt/c/Users/fuji2/Work/lomoware.github.io;
+# in the Mac VM it is ~/workspace/lomoware.github.io. LOMOWARE_SITE overrides.
+SITE="${LOMOWARE_SITE:-$REPO/../lomoware.github.io}/debian"
 
 if [ ! -f "$RELEASES/LATEST_RELEASE_RPI" ]; then
   echo "no build found; run build.sh/amd64/build.sh/package.sh (or build-all.sh) first" >&2
