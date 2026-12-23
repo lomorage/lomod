@@ -10,6 +10,8 @@ SITE="${LOMOWARE_SITE:-$REPO/../lomoware.github.io}"
 RPMREPO="$SITE/rpm/fedora"
 GPG_KEY_EMAIL=lomorage@gmail.com
 
+# fedora:latest's dist tag moves (44, then 45). Publish the newest Fedora RPM
+# this tree just built, not a hardcoded release number.
 RPM_FILE=$(ls -t "$RPM_OUT"/lomo-backend-*.fc*.x86_64.rpm | head -1)
 mkdir -p "$RPMREPO"
 cp "$RPM_FILE" "$RPMREPO/"
