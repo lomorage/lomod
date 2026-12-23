@@ -7,4 +7,4 @@
 set -ex
 cd "$(dirname "${BASH_SOURCE[0]}")"
 bash package-generic.sh fedora:latest fc \
-  "vips, sqlite, zip, perl-Image-ExifTool, ffmpeg, rsync, libblkid, util-linux"
+  "vips, sqlite, zip, perl-Image-ExifTool, ffmpeg, rsync, libblkid, util-linux, smartmontools"

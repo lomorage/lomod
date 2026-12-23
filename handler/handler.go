@@ -733,6 +733,7 @@ func (h *Handler) CreateRouter() *mux.Router {
 	r.HandleFunc("/system/iphelper", h.enableCloudIPHelper).Methods("POST")
 	r.HandleFunc("/system/iphelper", h.disableCloudIPHelper).Methods("DELETE")
 	r.HandleFunc("/system/mount", h.listMountedDir).Methods("GET")
+	r.HandleFunc("/system/diskhealth", h.diskHealth).Methods("GET")
 	r.HandleFunc("/system/mount", h.umountDir).Methods("DELETE")
 	r.HandleFunc("/system/nw/", h.setEthNW).Methods("POST")
 	r.HandleFunc("/system/wifi", h.setWifiAP).Methods("POST")

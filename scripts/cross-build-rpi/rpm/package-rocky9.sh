@@ -8,4 +8,4 @@
 set -ex
 cd "$(dirname "${BASH_SOURCE[0]}")"
 bash package-generic.sh rockylinux:9 el9 \
-  "lomo-vips, sqlite, zip, perl-Image-ExifTool, ffmpeg, rsync, libblkid, util-linux"
+  "lomo-vips, sqlite, zip, perl-Image-ExifTool, ffmpeg, rsync, libblkid, util-linux, smartmontools"
