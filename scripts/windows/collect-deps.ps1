@@ -48,7 +48,7 @@ param(
     [string]$ExifToolDir = "",
 
     [string]$FfmpegRelease = "latest",
-    [string]$FfmpegZipName = "ffmpeg-n9.0-latest-win64-lgpl-9.0.zip",
+    [string]$FfmpegZipName = "ffmpeg-n9.1-latest-win64-lgpl-9.1.zip",
     # Empty: take the hash from the checksums.sha256 BtbN publishes with -FfmpegRelease.
     [string]$FfmpegSha256 = "",
     [string]$FfmpegReleaseUrl = "https://github.com/BtbN/FFmpeg-Builds/releases/download/$FfmpegRelease",
@@ -219,7 +219,13 @@ if ($FfmpegSha256) {
 }
 $ffmpegStage = Join-Path $env:TEMP "ffmpeg-stage"
 Remove-Item -Recurse -Force $ffmpegStage -ErrorAction SilentlyContinue
-Expand-Archive -Path $ffmpegZip -DestinationPath $ffmpegStage -Force
+# Windows PowerShell 5.1's Expand-Archive calls the 3-argument ExtractToDirectory,
+# which this machine's System.IO.Compression no longer resolves.
+New-Item -ItemType Directory -Force -Path $ffmpegStage | Out-Null
+# Git bash puts its MSYS tar ahead of System32. That tar treats C:\ as a hostname.
+$tar = Join-Path $env:SystemRoot "System32\tar.exe"
+& $tar -xf $ffmpegZip -C $ffmpegStage
+if ($LASTEXITCODE -ne 0) { throw "tar failed to extract $ffmpegZip" }
 $ffmpegExe = Get-ChildItem -Path $ffmpegStage -Filter "ffmpeg.exe" -Recurse | Select-Object -First 1
 $ffprobeExe = Get-ChildItem -Path $ffmpegStage -Filter "ffprobe.exe" -Recurse | Select-Object -First 1
 if (-not $ffmpegExe -or -not $ffprobeExe) { throw "ffmpeg.exe/ffprobe.exe not found after extracting $ffmpegZip" }
