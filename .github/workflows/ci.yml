@@ -100,6 +100,27 @@ jobs:
           go-version: "1.21.13"
           cache: false # dependencies are vendored
 
+      # Homebrew stopped building bottles for Intel Macs, so with its current formulae most of
+      # these packages compile from source and hit the job's time limit. This homebrew-core
+      # commit (2026-08-24) is from before that: every package below, and everything it
+      # depends on, still has an Intel bottle.
+      - name: Use the last Homebrew formulae with Intel bottles
+        if: matrix.arch == 'amd64'
+        env:
+          HOMEBREW_CORE_COMMIT: 83df2e67e3469233319a572feec4ec728c925574
+        run: |
+          core="$(brew --repository)/Library/Taps/homebrew/homebrew-core"
+          rm -rf "$core"
+          git init -q "$core"
+          git -C "$core" remote add origin https://github.com/Homebrew/homebrew-core
+          git -C "$core" fetch -q --depth 1 origin "$HOMEBREW_CORE_COMMIT"
+          git -C "$core" checkout -q FETCH_HEAD
+          {
+            echo "HOMEBREW_NO_INSTALL_FROM_API=1"
+            echo "HOMEBREW_NO_AUTO_UPDATE=1"
+            echo "HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1"
+          } >> "$GITHUB_ENV"
+
       - name: Install native dependencies
         run: |
           brew install pkg-config vips ffmpeg exiftool dylibbundler zbar
