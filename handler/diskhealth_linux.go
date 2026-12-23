@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -32,4 +33,10 @@ func diskDevicesByMountpoint() map[string]string {
 		devices[m.Mountpoint] = dev
 	}
 	return devices
+}
+
+// diskOf returns the root and display name of the disk dir is on. dir is
+// already a mountpoint on Linux.
+func diskOf(dir string) (root, name string) {
+	return dir, filepath.Base(dir)
 }

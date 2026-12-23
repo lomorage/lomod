@@ -1,6 +1,14 @@
 package diskhealth
 
-import "testing"
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+)
 
 // Real output captured from a WD My Passport (1TB, USB) via
 // `smartctl -H -A -d sat`, trimmed to the relevant lines.
@@ -89,5 +97,40 @@ func TestEvaluateHealthy(t *testing.T) {
 func TestParseGarbage(t *testing.T) {
 	if s := ParseSmartctl("smartctl: /dev/sda: Unknown USB bridge"); s.Available {
 		t.Fatal("garbage output must not be available")
+	}
+}
+
+func TestEvaluateWornSSD(t *testing.T) {
+	d := Disk{TotalMB: 100 * 1024, FreeMB: 50 * 1024,
+		Details: ParseSmartctl("SMART overall-health self-assessment test result: PASSED\nPercentage Used:                    93%\n")}
+	Evaluate(&d)
+	if d.Status != StatusCritical || len(d.Reasons) != 1 || d.Reasons[0] != ReasonWornOut {
+		t.Fatalf("worn SSD: got %s %v", d.Status, d.Reasons)
+	}
+	if strings.Contains(d.Summary, "damaged") || !strings.Contains(d.Summary, "SSD") {
+		t.Fatalf("summary = %q", d.Summary)
+	}
+}
+
+func TestReadSmartReportsTimeout(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a shell script as smartctl")
+	}
+	dir := t.TempDir()
+	t.Setenv("PATH", dir+":/bin:/usr/bin")
+	fake := func(script string) {
+		if err := os.WriteFile(filepath.Join(dir, "smartctl"), []byte("#!/bin/sh\n"+script+"\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fake("exec sleep 5")
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	if s, timedOut := ReadSmart(ctx, "/dev/sda"); s.Available || !timedOut {
+		t.Fatalf("slow disk: available=%v timedOut=%v", s.Available, timedOut)
+	}
+	fake("echo Unknown USB bridge; exit 1")
+	if s, timedOut := ReadSmart(context.Background(), "/dev/sda"); s.Available || timedOut {
+		t.Fatalf("unsupported disk: available=%v timedOut=%v", s.Available, timedOut)
 	}
 }

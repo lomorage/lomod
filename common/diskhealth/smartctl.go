@@ -23,23 +23,28 @@ var smartctlAttempts = [][]string{
 // ReadSmart runs smartctl against device (e.g. /dev/sda) and parses the
 // result. Any failure (smartctl missing, no permission, unsupported
 // bridge) returns Smart{Available:false}; callers degrade gracefully.
-func ReadSmart(ctx context.Context, device string) *Smart {
+// timedOut reports that nothing was read and at least one attempt ran out
+// of time (e.g. a sleeping disk spinning up), so asking again may work.
+func ReadSmart(ctx context.Context, device string) (smart *Smart, timedOut bool) {
 	if device == "" {
-		return &Smart{}
+		return &Smart{}, false
 	}
 	bin, err := exec.LookPath("smartctl")
 	if err != nil {
-		return &Smart{}
+		return &Smart{}, false
 	}
 	for _, args := range smartctlAttempts {
 		cctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 		out, _ := exec.CommandContext(cctx, bin, append(args, device)...).Output()
+		if cctx.Err() != nil {
+			timedOut = true
+		}
 		cancel()
 		if s := ParseSmartctl(string(out)); s.Available {
-			return s
+			return s, false
 		}
 	}
-	return &Smart{}
+	return &Smart{}, timedOut
 }
 
 var (

@@ -24,6 +24,7 @@ const (
 const (
 	ReasonBadSectors   = "bad_sectors"
 	ReasonSmartFailed  = "smart_failed"
+	ReasonWornOut      = "worn_out"
 	ReasonOldDisk      = "old_disk"
 	ReasonHot          = "hot"
 	ReasonSpaceLow     = "space_low"
@@ -111,7 +112,7 @@ func Evaluate(d *Disk) {
 		}
 		if s.PercentageUsed != nil && *s.PercentageUsed >= 90 {
 			critical = true
-			d.Reasons = append(d.Reasons, ReasonBadSectors)
+			d.Reasons = append(d.Reasons, ReasonWornOut)
 		}
 		if d.PowerOnYears != nil && *d.PowerOnYears > OldDiskYears {
 			warning = true
@@ -170,6 +171,8 @@ func summarize(d *Disk) string {
 			parts = append(parts, "the disk reports it is failing, replace it soon")
 		case ReasonBadSectors:
 			parts = append(parts, "damaged areas were found, back up and replace it soon")
+		case ReasonWornOut:
+			parts = append(parts, "this SSD is close to the end of its rated life, back up and replace it soon")
 		case ReasonOldDisk:
 			parts = append(parts, "it is getting old, keep an eye on it")
 		case ReasonHot:

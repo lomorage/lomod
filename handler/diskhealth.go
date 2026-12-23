@@ -1,8 +1,8 @@
 package handler
 
 import (
+	"context"
 	"net/http"
-	"path/filepath"
 	"sort"
 	"sync"
 	"time"
@@ -18,10 +18,16 @@ import (
 // so reports are cached. ?refresh=1 forces a fresh check.
 const diskHealthCacheTTL = 12 * time.Hour
 
+// A report with a disk that didn't answer in time is only kept this long.
+const diskHealthRetryTTL = 5 * time.Minute
+
+// readSmart is replaced in tests.
+var readSmart = diskhealth.ReadSmart
+
 var diskHealthCache struct {
 	sync.Mutex
-	report    *diskhealth.Report
-	checkedAt time.Time
+	report  *diskhealth.Report
+	expires time.Time
 }
 
 // diskHealth serves GET /system/diskhealth: a plain-language health
@@ -37,7 +43,7 @@ func (h *Handler) diskHealth(w http.ResponseWriter, r *http.Request) {
 	diskHealthCache.Lock()
 	defer diskHealthCache.Unlock()
 	if !refresh && diskHealthCache.report != nil &&
-		time.Since(diskHealthCache.checkedAt) < diskHealthCacheTTL {
+		time.Now().Before(diskHealthCache.expires) {
 		common.WriteBody(w, diskHealthCache.report)
 		return
 	}
@@ -48,24 +54,35 @@ func (h *Handler) diskHealth(w http.ResponseWriter, r *http.Request) {
 	}
 	devices := diskDevicesByMountpoint()
 	seen := map[string]bool{}
+	ttl := diskHealthCacheTTL
 	add := func(dir string) {
-		if dir == "" || seen[dir] {
+		if dir == "" {
 			return
 		}
-		seen[dir] = true
+		// Several folders can be on one disk; report the disk once.
+		root, name := diskOf(dir)
+		if seen[root] {
+			return
+		}
 		m, err := mountinfo.GetMountDir(dir, dir)
 		if err != nil {
 			logrus.Tracef("diskhealth: stat %s: %v", dir, err)
 			return
 		}
+		seen[root] = true
 		d := diskhealth.Disk{
-			Name:       filepath.Base(dir),
-			Mountpoint: dir,
+			Name:       name,
+			Mountpoint: root,
 			Device:     devices[dir],
 			TotalMB:    m.TotalSize,
 			FreeMB:     m.FreeSize,
 		}
-		d.Details = diskhealth.ReadSmart(r.Context(), d.Device)
+		// Not r.Context(): a client that gives up waiting must not turn the
+		// check into a cached "unknown". Each attempt has its own timeout.
+		var timedOut bool
+		if d.Details, timedOut = readSmart(context.Background(), d.Device); timedOut {
+			ttl = diskHealthRetryTTL
+		}
 		diskhealth.Evaluate(&d)
 		report.Disks = append(report.Disks, d)
 	}
@@ -90,6 +107,6 @@ func (h *Handler) diskHealth(w http.ResponseWriter, r *http.Request) {
 	}
 
 	diskHealthCache.report = report
-	diskHealthCache.checkedAt = time.Now()
+	diskHealthCache.expires = time.Now().Add(ttl)
 	common.WriteBody(w, report)
 }
