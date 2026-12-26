@@ -500,6 +500,22 @@ func (ts *mainSuite) getAssetWithMetadata(c *C, u string) *types.Asset {
 	return reply
 }
 
+// getAssetIDFromMetadata returns the ID field of GET /asset/metadata/{assetID}.
+func (ts *mainSuite) getAssetIDFromMetadata(c *C, u string) int {
+	req, err := http.NewRequest(http.MethodGet, u, nil)
+	c.Assert(err, IsNil)
+
+	rr := httptest.NewRecorder()
+	ts.h.CreateRouter().ServeHTTP(rr, req)
+	validateStatusCode(c, u, rr, http.StatusOK)
+	res := rr.Result()
+	defer res.Body.Close()
+
+	reply := struct{ ID int }{}
+	c.Assert(json.NewDecoder(res.Body).Decode(&reply), IsNil)
+	return reply.ID
+}
+
 func (ts *mainSuite) getAssetMetadata(c *C, aid int) *types.Asset {
 	u := fmt.Sprintf("/asset/metadata/%d?token=%s", aid, ts.token)
 	req, err := http.NewRequest(http.MethodGet, u, nil)
@@ -579,6 +595,13 @@ func (ts *mainSuite) TestMetadataGetByHash(c *C) {
 	c.Assert(a, NotNil)
 	c.Assert(a.Name, Equals, "1.jpg")
 	c.Assert(a.Metadatas, IsNil)
+
+	// The reply carries the numeric ID for a hash lookup, and an index lookup
+	// with that ID returns the same asset and the same ID (issue #13).
+	id := ts.getAssetIDFromMetadata(c, fmt.Sprintf("/asset/metadata/%s?token=%s", "4ebf54db04f335ff66bfc1fd982be62bf23fc967", ts.token))
+	c.Assert(id > 0, Equals, true)
+	c.Assert(ts.getAssetIDFromMetadata(c, fmt.Sprintf("/asset/metadata/%d?token=%s", id, ts.token)), Equals, id)
+	c.Assert(ts.getAssetWithMetadataByID(c, id).Hash, Equals, "4ebf54db04f335ff66bfc1fd982be62bf23fc967")
 
 	metas := []types.Metadata{testMetaCountryEn, testMetaStateEn, testMetaCityEn}
 

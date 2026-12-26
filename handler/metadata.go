@@ -141,7 +141,16 @@ func (h *Handler) getAssetMetadatas(w http.ResponseWriter, r *http.Request) {
 	if masterFile != "" {
 		h.probeAndUpdateGeo(wl.Userid, assetID, a, masterFile)
 	}
-	common.WriteBody(w, a)
+	common.WriteBody(w, assetMetadataReply{ID: assetID, Asset: a})
+}
+
+// assetMetadataReply is the body of GET /asset/metadata/{assetID}: the asset's
+// fields plus its numeric ID. A client that only has the hash (lomo-mobile's
+// AIService fallback) needs that ID for POST /assets/metadata. It's a type of
+// its own so that the other responses built from types.Asset don't change.
+type assetMetadataReply struct {
+	ID int
+	*types.Asset
 }
 
 // getAssetWithGeo returns the asset, plus its master file path if GPS still
